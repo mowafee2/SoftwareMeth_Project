@@ -119,7 +119,7 @@ Requirements: Docker Desktop (or any Docker with Compose v2).
 
 ```sh
 cp .env.example .env    # then replace every CHANGE_ME (the three passwords; any characters work)
-docker compose up --build
+docker compose up --build -d --wait
 ```
 
 The first start creates the databases and roles, runs migrations and loads
@@ -156,22 +156,17 @@ cd booking-api && python manage.py test
 ## Tests
 
 ```sh
-cd booking-api  && python manage.py test   # 52 tests, incl. 5 PostgreSQL-only concurrency tests
-cd identity-api && python manage.py test   # 8 tests (tokens, lockout, password change)
-cd web          && python manage.py test   # 26 tests (views, sessions, escaping; API layer mocked)
+cd booking-api  && python manage.py test   # 69 tests, 9 of them need PostgreSQL
+cd identity-api && python manage.py test   # 12 tests (tokens, lockout, password change)
+cd web          && python manage.py test   # 31 tests (views, booking outcomes, sessions, escaping; API layer mocked)
 ```
 
 The booking concurrency tests run only against PostgreSQL; they skip on SQLite unless
 `REQUIRE_POSTGRES=1` is set, in which case a skip is a failure (CI sets it).
 
-## Verification status (honest)
+## Verification status
 
-Updated for the course edition (2026-11-28). The authors' earlier claims (51 tests, 69 tests in TEST_REPORT.md)
-are historical and are not evidence for this copy.
-
-- Observed locally: 86 tests pass (52 booking on PostgreSQL 16, 8 identity, 26 web); smoke scripts pass on a
-  non-Docker 3-process stack. Raw output: `../portfolio/evidence/`.
-- **Not run:** `docker compose up --build`, image builds, Trivy, the GitHub Actions workflow.
+See the table in the repository README and `../portfolio/evidence/`. `TEST_REPORT.md` is historical.
 
 ## Limitations
 
@@ -186,6 +181,9 @@ are historical and are not evidence for this copy.
 
 ```
 compose.yaml           one-command local startup, networks and volumes
+compose.monitoring.yaml  metrics and alerts (Prometheus)
+compose.release.yaml   run tested images by digest
+scripts/               smoke tests, backup, restore drill, deploy
 db/init/               database + least-privilege role creation (runs once)
 gateway/               nginx entry point
 web/                   Django UI service (templates, static, sessions)

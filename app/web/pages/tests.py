@@ -1,10 +1,12 @@
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+import requests
 from django.test import Client, TestCase
 from django.utils import timezone
 
 from . import api
+from .journeys import _JOURNEYS
 
 SERVICES = [{'pk': 1, 'name': 'قص شعر', 'price': '120', 'duration': 30, 'active': True}]
 SCHEDULES = [{'day': (timezone.localdate() + timedelta(days=1)).isoformat(), 'closed': False, 'opens': '10:00:00', 'closes': '22:00:00'}]
@@ -73,6 +75,14 @@ class PublicPageTests(TestCase):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'الخدمة مش متاحة')
+
+    def test_unusable_booking_parameters_do_not_crash_the_page(self):
+        client = Client(raise_request_exception=False)
+        day = SCHEDULES[0]['day']
+        for params in ({'service': '²', 'day': day}, {'service': '1', 'day': '0001-01-01'}, {'service': '1', 'day': day, 'start': '0001-01-01T00:00:00+14:00'}):
+            with self.subTest(params):
+                self.assertEqual(client.get('/book/', params).status_code, 200)
+                self.assertEqual(client.post('/book/', {**params, 'name': 'زبون', 'phone': '01000000000'}).status_code, 200)
 
 
 class GuestFlowTests(TestCase):
@@ -300,3 +310,49 @@ class WeeklyTemplateTests(TestCase):
         with patch.object(api, 'owner_save_weekly', side_effect=api.ApiError('فيه حجوزات موجودة هتتعارض مع الجدول الجديد.')),              patch.object(api, 'owner_schedules', return_value=[]), patch.object(api, 'owner_weekly', return_value=[]):
             response = self.client.post('/owner/hours/', data)
         self.assertContains(response, 'هتتعارض')
+
+
+class BookingJourneyTests(TestCase):
+    """Spec: openspec/changes/measure-booking-journeys/. The outcome the guest saw is counted."""
+
+    def book(self, status=None, body=None, error=None):
+        """Submit the booking page while booking-api answers with this HTTP response (or connection error)."""
+        def request(method, url, **kwargs):
+            answer = Mock(status_code=200)
+            if url.endswith('/services/'):
+                answer.json.return_value = SERVICES
+            elif url.endswith('/bookings/'):
+                if error:
+                    raise error
+                answer.status_code, answer.json.return_value = status, body
+            else:
+                answer.json.return_value = {'slots': []} if '/availability/' in url else SCHEDULES
+            return answer
+        day = timezone.localdate() + timedelta(days=1)
+        start = timezone.localtime(timezone.now() + timedelta(days=1)).isoformat()
+        names = ('confirmed', 'refused', 'failed')
+        before = [_JOURNEYS.labels(n)._value.get() for n in names]
+        with patch('pages.api.requests.request', side_effect=request):
+            response = self.client.post('/book/', {'service': 1, 'day': day.isoformat(), 'start': start, 'name': 'زبون', 'phone': '01000000000'})
+        change = {n: _JOURNEYS.labels(n)._value.get() - b for n, b in zip(names, before)}
+        return response.status_code, {n for n, c in change.items() if c}
+
+    def test_confirmed_booking_is_counted_as_confirmed(self):
+        self.assertEqual(self.book(201, booking_dict()), (302, {'confirmed'}))
+
+    def test_rule_refusal_is_counted_as_refused_not_failed(self):
+        self.assertEqual(self.book(400, {'error': 'الميعاد اتحجز دلوقتي'}), (200, {'refused'}))
+
+    def test_complete_outage_of_booking_api_is_counted_as_failed(self):
+        # Already the list of services cannot be read, so the booking itself is never sent.
+        day = timezone.localdate() + timedelta(days=1)
+        before = _JOURNEYS.labels('failed')._value.get()
+        with patch('pages.api.requests.request', side_effect=requests.ConnectionError()):
+            r = self.client.post('/book/', {'service': 1, 'day': day.isoformat(), 'start': timezone.now().isoformat(), 'name': 'زبون', 'phone': '01000000000'})
+        self.assertEqual((r.status_code, _JOURNEYS.labels('failed')._value.get() - before), (200, 1))
+
+    def test_outage_timeout_and_crash_are_counted_as_failed(self):
+        # The page itself answers 200 with a message: a health check would call this fine.
+        for case in ({'error': requests.ConnectionError()}, {'error': requests.Timeout()}, {'status': 500, 'body': {}}):
+            with self.subTest(case):
+                self.assertEqual(self.book(**case), (200, {'failed'}))

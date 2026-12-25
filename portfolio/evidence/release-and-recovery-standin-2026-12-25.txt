@@ -1,0 +1,80 @@
+# Release and recovery scenarios (L19, L20). Sandbox run (see portfolio/ai-usage-log.md), 2026-12-25T16:50:47Z. Not a run on our computers or on GitHub.
+# Stand-in base images and a local registry, as described in compose-and-deploy-standin-2026-12-25.txt.
+# The broken releases were made on purpose from the good images.
+=== 1. good release
+deploy: candidate: RELEASE_SHA=good
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+SMOKE-READ OK
+  ok  customer A books on the website and sees the code
+SMOKE-BOOKING OK: book -> conflict -> lookup -> cancel behaved as specified
+deploy: OK: the release is live
+booking-api=running db=running gateway=running identity-api=running prometheus=running web=running
+site answers: HTTP 200
+
+=== 2. release whose health checks are green but guests cannot book
+deploy: candidate: RELEASE_SHA=green-but-broken
+BACKUP OK: app/backups/20261225T164756Z
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+SMOKE-READ OK
+SMOKE-BOOKING FAIL: the guest did not reach the confirmation page with a booking code
+deploy: the candidate failed its checks; starting the previous release again
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+SMOKE-READ OK
+  ok  customer A books on the website and sees the code
+SMOKE-BOOKING OK: book -> conflict -> lookup -> cancel behaved as specified
+DEPLOY FAIL: the candidate failed its checks; the previous release is running again
+booking-api=running db=running gateway=running identity-api=running prometheus=running web=running
+site answers: HTTP 200
+web is: localhost:5000/n/web@sha256:f89be56304a22e5b0b935ba17836eeea
+WEB_IMAGE=localhost:5000/n/web@sha256:f89be56304a22e5b0b935ba17836eeea
+
+=== 3. broken release that also changed the database structure
+deploy: candidate: RELEASE_SHA=broken-with-migration
+BACKUP OK: app/backups/20261225T164812Z
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+SMOKE-READ OK
+SMOKE-BOOKING FAIL: the guest did not reach the confirmation page with a booking code
+DEPLOY FAIL: the candidate failed AFTER it changed the database structure. The site is offline on purpose (paused).
+  Read 'Decide: fallback or fall-forward' in portfolio/runbook.md, then choose one:
+    fallback      sh app/scripts/deploy.sh app/.release/current.env     (only if the old code can read the new structure)
+    fall-forward  sh app/scripts/deploy.sh path/to/fixed-release.env
+booking-api=running db=running gateway=exited identity-api=running prometheus=running web=running
+site answers: HTTP 000
+
+=== 4. a person decides: fall-forward with a corrected release
+deploy: candidate: RELEASE_SHA=fixed
+BACKUP OK: app/backups/20261225T164828Z
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+SMOKE-READ OK
+  ok  customer A books on the website and sees the code
+SMOKE-BOOKING OK: book -> conflict -> lookup -> cancel behaved as specified
+deploy: OK: the release is live
+booking-api=running db=running gateway=running identity-api=running prometheus=running web=running
+site answers: HTTP 200
+
+=== 5. fallback by hand to the older code (the added column has a default, so old code can still write)
+deploy: candidate: RELEASE_SHA=good
+BACKUP OK: app/backups/20261225T164842Z
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+SMOKE-READ OK
+  ok  customer A books on the website and sees the code
+SMOKE-BOOKING OK: book -> conflict -> lookup -> cancel behaved as specified
+deploy: OK: the release is live
+booking-api=running db=running gateway=running identity-api=running prometheus=running web=running
+site answers: HTTP 200
+
+history:
+2026-12-25T16:47:56Z deployed RELEASE_SHA=good
+2026-12-25T16:48:04Z FAILED RELEASE_SHA=green-but-broken
+2026-12-25T16:48:27Z FAILED RELEASE_SHA=broken-with-migration
+2026-12-25T16:48:42Z deployed RELEASE_SHA=fixed
+2026-12-25T16:48:51Z deployed RELEASE_SHA=good
+
+=== 6. guest journeys as seen by Prometheus; then booking-api is stopped and a guest tries to book
+SMOKE-BOOKING OK: book -> conflict -> lookup -> cancel behaved as specified
+confirmed=3 failed=0 refused=0
+guest submits the form: page status 200 (looks healthy), url http://127.0.0.1:8000/book/
+confirmed=3 failed=1 refused=0
+firing BookingJourneyFailed | A guest tried to book in the last 30 minutes and got no usable answer
+firing BookingObjectiveMissed | Less than 99% of booking attempts in 7 days got a usable answer
+pending ServiceDown | booking-api does not answer

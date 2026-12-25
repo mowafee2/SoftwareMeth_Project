@@ -1,0 +1,19 @@
+# The security gate stopped a build on GitHub Actions. Pull request 1, commit 96c73ef, 25 Dec 2026.
+# https://github.com/mowafee2/SoftwareMeth_Project/actions/runs/51821480922
+# test and security passed; build-scan-smoke failed at the Trivy step, so no smoke test, release or deployment ran.
+
+=== scanning ehgez-gateway ===
+│ ehgez-gateway (alpine 3.24.4) │ alpine │        9        │    -    │
+ehgez-gateway (alpine 3.24.4)
+Total: 9 (HIGH: 9, CRITICAL: 0)
+│    Library    │  Vulnerability  │ Severity │ Status │ Installed Version │ Fixed Version │                           Title                           │
+│ busybox       │ CVE-2026-124747 │ HIGH     │ fixed  │ 1.37.0-r31        │ 1.37.0-r35    │ busybox: Heap buffer overflow in wget FTP resume when the │
+│               │ CVE-2026-140044 │          │        │                   │ 1.37.0-r32    │ busybox: BusyBox: Information disclosure via unconfigured │
+│               │ CVE-2026-38754  │          │        │                   │ 1.37.0-r33    │ busybox: Busybox: Denial of Service via heap overflow in  │
+│ busybox-binsh │ CVE-2026-124747 │          │        │                   │ 1.37.0-r35    │ busybox: Heap buffer overflow in wget FTP resume when the │
+│               │ CVE-2026-140044 │          │        │                   │ 1.37.0-r32    │ busybox: BusyBox: Information disclosure via unconfigured │
+│               │ CVE-2026-38754  │          │        │                   │ 1.37.0-r33    │ busybox: Busybox: Denial of Service via heap overflow in  │
+│ ssl_client    │ CVE-2026-124747 │          │        │                   │ 1.37.0-r35    │ busybox: Heap buffer overflow in wget FTP resume when the │
+│               │ CVE-2026-140044 │          │        │                   │ 1.37.0-r32    │ busybox: BusyBox: Information disclosure via unconfigured │
+│               │ CVE-2026-38754  │          │        │                   │ 1.37.0-r33    │ busybox: Busybox: Denial of Service via heap overflow in  │
+##[error]Process completed with exit code 1.

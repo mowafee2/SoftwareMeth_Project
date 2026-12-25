@@ -10,14 +10,15 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from .timefmt import arabic_time
-from . import api
+from . import api, journeys
 from .forms import BlockForm, GuestForm, HoursForm, LookupForm, PasswordForm, ServiceForm, ShopForm
 
 
 def _dt(value):
     try:
         parsed = datetime.fromisoformat(value or '')
-        return None if timezone.is_naive(parsed) else parsed
+        # Far-off years overflow when converted to shop time.
+        return None if timezone.is_naive(parsed) or not 2000 <= parsed.year < 3000 else parsed
     except (ValueError, TypeError):
         return None
 
@@ -64,16 +65,18 @@ def home(request):
 def _selection(request, token=None, booking=None):
     """Resolve service/day/slots/selected start from the request, using the
     booking service for availability. For an existing booking the availability
-    call excludes the booking's own current minutes."""
+    call excludes the booking's own current minutes. `outage` tells a service that
+    could not be checked from a service that does not exist."""
     data = request.POST if request.method == 'POST' else request.GET
-    service = None
+    service, outage = None, False
     raw = str(data.get('service', ''))
     if booking:
         service = {'pk': 'current'}
-    elif raw.isdigit() and len(raw) < 15:
+    elif raw.isascii() and raw.isdigit() and len(raw) < 15:
         try:
             service = next((s for s in api.services() if s['pk'] == int(raw)), None)
         except api.ApiError as e:
+            outage = isinstance(e, api.Unavailable)
             messages.error(request, str(e))
     day = _day(data.get('day'))
     slots = []
@@ -89,7 +92,7 @@ def _selection(request, token=None, booking=None):
         except api.ApiError as e:
             messages.error(request, str(e))
     selected = _dt(data.get('start'))
-    return service, day, slots, selected
+    return service, day, slots, selected, outage
 
 
 def _day_options():
@@ -102,10 +105,13 @@ def _day_options():
 
 
 def _booking_page(request, booking=None, token=None, owner=False):
-    service, day, slots, start = _selection(request, token=token, booking=booking)
+    new_guest_booking = not booking and not owner
+    service, day, slots, start, outage = _selection(request, token=token, booking=booking)
     form = GuestForm(request.POST or None, initial={'name': booking['name'], 'phone': booking['phone']} if booking else None)
     if request.method == 'POST' and form.is_valid():
         if not service or not day or not start or timezone.localtime(start).date() != day:
+            if new_guest_booking and outage:
+                journeys.record('failed')
             form.add_error(None, 'اختار الخدمة واليوم والميعاد من جديد.')
         else:
             try:
@@ -124,8 +130,12 @@ def _booking_page(request, booking=None, token=None, owner=False):
                 request.session['booking_code'] = saved['code']
                 request.session['booking_phone'] = saved['phone']
                 request.session['booking_data'] = {**saved, 'start': saved['start'].isoformat(), 'end': saved['end'].isoformat()}
+                if new_guest_booking:
+                    journeys.record('confirmed')
                 return redirect('manage_detail')
             except api.ApiError as e:
+                if new_guest_booking:
+                    journeys.record('failed' if isinstance(e, api.Unavailable) else 'refused')
                 form.add_error(None, str(e))
     try:
         services = api.services()

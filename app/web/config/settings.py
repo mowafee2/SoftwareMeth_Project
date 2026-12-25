@@ -69,6 +69,17 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 WHITENOISE_USE_FINDERS = True
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Everything goes to stdout, where `docker compose logs` reads it.
+#   root      unexpected errors with their traceback (Django alone hides these when DEBUG is off)
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'line': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'}},
+    'handlers': {'stdout': {'class': 'logging.StreamHandler', 'stream': 'ext://sys.stdout', 'formatter': 'line'}},
+    'root': {'handlers': ['stdout'], 'level': 'WARNING'},
+    'loggers': {'django.request': {'level': 'ERROR'}},
+}
+
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_AGE = 1800

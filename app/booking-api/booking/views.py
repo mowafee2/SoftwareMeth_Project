@@ -1,3 +1,6 @@
+import logging
+import re
+from collections.abc import Mapping
 from datetime import date, datetime, time, timedelta
 
 from django.db import transaction
@@ -5,13 +8,34 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.exceptions import ParseError
 from rest_framework.response import Response
-from rest_framework.views import APIView
+from rest_framework.views import APIView as DRFView
 
 from .domain import RuleError, add_block, available, can_change, effective_schedule, local_dt, phone_number, reserve, save_schedule, save_weekly, set_status
 from .models import Block, Booking, LookupGuard, Schedule, Service, Shop, WeeklyHours
 from .permissions import IsOwnerToken
 from .serializers import BlockSerializer, BookingSerializer, ScheduleSerializer, ServiceSerializer, ShopSerializer, WeeklyHoursSerializer
+
+security_log = logging.getLogger('security')
+
+
+def _has_nul(value):
+    """PostgreSQL text cannot hold NUL; the driver raises instead of storing it."""
+    if isinstance(value, str):
+        return '\x00' in value
+    if isinstance(value, Mapping):
+        return any(_has_nul(v) for v in value.values())
+    return isinstance(value, list) and any(_has_nul(v) for v in value)
+
+
+class APIView(DRFView):
+    """Base of every endpoint: a body no view could use is a client error (400), not a crash (500)."""
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)  # permissions first
+        if request.method in ('POST', 'PATCH') and (not isinstance(request.data, Mapping) or _has_nul(request.data)):
+            raise ParseError({'error': 'البيانات المبعوتة مش مظبوطة.'})
 
 
 def healthz(request):
@@ -22,11 +46,17 @@ def _error(exc):
     return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
 
+def _usable_year(d):
+    # Far-off years overflow once a timezone or a duration is applied.
+    return 2000 <= d.year < 3000
+
+
 def _parse_day(value):
     try:
-        return date.fromisoformat(value or '')
+        day = date.fromisoformat(value or '')
     except (ValueError, TypeError):
         return None
+    return day if _usable_year(day) else None
 
 
 def _parse_start(value):
@@ -34,18 +64,44 @@ def _parse_start(value):
         start = datetime.fromisoformat(value or '')
     except (ValueError, TypeError):
         return None
-    if start is None or timezone.is_naive(start):
+    if timezone.is_naive(start) or not _usable_year(start):
         return None
     return start
 
 
+def _parse_time(value):
+    """Shop-local wall time. Raises ValueError for anything else, including a time with its own UTC offset."""
+    parsed = time.fromisoformat(str(value or ''))
+    if parsed.tzinfo:
+        raise ValueError('offset not allowed')
+    return parsed
+
+
+def _parse_flag(value):
+    return value is True or str(value).lower() in ('true', '1', 'on')
+
+
+def _text(value):
+    return value if isinstance(value, str) else ''
+
+
+def _active_service(value):
+    raw = str(value)
+    if raw.isascii() and raw.isdigit() and len(raw) < 15:
+        return Service.objects.filter(pk=int(raw), active=True).first()
+    return None
+
+
 def _guest_booking(code, phone):
     """Guest access to one booking requires knowing both its code and phone."""
+    code = _text(code).strip().upper()
     try:
-        normalized = phone_number(phone or '')
+        normalized = phone_number(_text(phone))
     except RuleError:
         return None
-    return Booking.objects.filter(code=(code or '').strip().upper(), phone=normalized).first()
+    if not re.fullmatch('[0-9A-F]{24}', code):  # the shape booking_code() produces
+        return None
+    return Booking.objects.filter(code=code, phone=normalized).first()
 
 
 class ServiceList(APIView):
@@ -64,7 +120,8 @@ class ScheduleList(APIView):
 
     def get(self, request):
         today = timezone.localdate()
-        days = int(request.GET.get('days', '3') or 3)
+        raw = request.GET.get('days', '')
+        days = int(raw) if raw.isascii() and raw.isdigit() and len(raw) < 5 else 3
         days = min(max(days, 1), 14)
         # Effective availability per date: dated override wins, else weekly template.
         rows = []
@@ -80,10 +137,7 @@ class ScheduleList(APIView):
 class Availability(APIView):
     def get(self, request):
         day = _parse_day(request.GET.get('day'))
-        service = None
-        raw = request.GET.get('service', '')
-        if raw.isdigit() and len(raw) < 15:
-            service = Service.objects.filter(pk=int(raw), active=True).first()
+        service = _active_service(request.GET.get('service', ''))
         if not day or not service:
             return Response({'slots': []})
         slots = available(service, day)
@@ -92,15 +146,12 @@ class Availability(APIView):
 
 class BookingCreate(APIView):
     def post(self, request):
-        service = None
-        raw = str(request.data.get('service', ''))
-        if raw.isdigit() and len(raw) < 15:
-            service = Service.objects.filter(pk=int(raw), active=True).first()
+        service = _active_service(request.data.get('service', ''))
         start = _parse_start(request.data.get('start'))
         if not service or not start:
             return Response({'error': 'اختار الخدمة واليوم والميعاد من جديد.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            booking = reserve(service=service, start=start, name=str(request.data.get('name', '')), phone=str(request.data.get('phone', '')))
+            booking = reserve(service=service, start=start, name=_text(request.data.get('name')), phone=_text(request.data.get('phone')))
         except RuleError as exc:
             return _error(exc)
         return Response(BookingSerializer(booking).data, status=status.HTTP_201_CREATED)
@@ -133,6 +184,7 @@ class BookingLookup(APIView):
             if guard.failures >= self.LOCK_AFTER:
                 guard.locked_until = timezone.now() + timedelta(minutes=self.LOCK_MINUTES)
                 guard.failures = 0
+                security_log.warning('event=lookup_locked minutes=%s', self.LOCK_MINUTES)
             guard.save()
         return Response({'error': 'ملقيناش حجز بالبيانات دي.'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -181,6 +233,16 @@ class GuestBookingCancel(APIView):
 class OwnerView(APIView):
     permission_classes = [IsOwnerToken]
 
+    def finalize_response(self, request, response, *args, **kwargs):
+        """Security log: who was refused, and what the owner changed. Never the token or customer data."""
+        response = super().finalize_response(request, response, *args, **kwargs)
+        event = {403: 'owner_denied', 503: 'owner_check_unavailable'}.get(response.status_code)
+        if event:
+            security_log.warning('event=%s method=%s path=%s', event, request.method, request.path)
+        elif request.method != 'GET':
+            security_log.info('event=owner_change method=%s path=%s status=%s', request.method, request.path, response.status_code)
+        return response
+
 
 class OwnerBookingList(OwnerView):
     def get(self, request):
@@ -191,15 +253,12 @@ class OwnerBookingList(OwnerView):
         return Response(BookingSerializer(qs, many=True).data)
 
     def post(self, request):
-        service = None
-        raw = str(request.data.get('service', ''))
-        if raw.isdigit() and len(raw) < 15:
-            service = Service.objects.filter(pk=int(raw), active=True).first()
+        service = _active_service(request.data.get('service', ''))
         start = _parse_start(request.data.get('start'))
         if not service or not start:
             return Response({'error': 'اختار الخدمة واليوم والميعاد من جديد.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            booking = reserve(service=service, start=start, name=str(request.data.get('name', '')), phone=str(request.data.get('phone', '')), owner=True)
+            booking = reserve(service=service, start=start, name=_text(request.data.get('name')), phone=_text(request.data.get('phone')), owner=True)
         except RuleError as exc:
             return _error(exc)
         return Response(BookingSerializer(booking).data, status=status.HTTP_201_CREATED)
@@ -253,13 +312,13 @@ class OwnerScheduleList(OwnerView):
     def post(self, request):
         day = _parse_day(request.data.get('day'))
         try:
-            opens = time.fromisoformat(str(request.data.get('opens', '')))
-            closes = time.fromisoformat(str(request.data.get('closes', '')))
+            opens = _parse_time(request.data.get('opens'))
+            closes = _parse_time(request.data.get('closes'))
         except (ValueError, TypeError):
             return Response({'error': 'حدد الساعات بالدقيقة من غير ثواني.'}, status=status.HTTP_400_BAD_REQUEST)
         if not day:
             return Response({'error': 'اختار اليوم.'}, status=status.HTTP_400_BAD_REQUEST)
-        closed = bool(request.data.get('closed'))
+        closed = _parse_flag(request.data.get('closed'))
         try:
             schedule = save_schedule(day, opens, closes, closed)
         except RuleError as exc:
@@ -276,17 +335,18 @@ class OwnerWeekly(OwnerView):
     def post(self, request):
         rows = []
         seen = set()
-        for raw in request.data.get('days', []):
+        days = request.data.get('days')
+        for raw in days if isinstance(days, list) else []:
             try:
                 weekday = int(raw.get('weekday'))
-                opens = time.fromisoformat(str(raw.get('opens', '')))
-                closes = time.fromisoformat(str(raw.get('closes', '')))
+                opens = _parse_time(raw.get('opens'))
+                closes = _parse_time(raw.get('closes'))
             except (ValueError, TypeError, AttributeError):
                 return Response({'error': 'حدد الساعات بالدقيقة من غير ثواني.'}, status=status.HTTP_400_BAD_REQUEST)
             if weekday < 0 or weekday > 6 or weekday in seen:
                 return Response({'error': 'أيام الأسبوع مش مظبوطة.'}, status=status.HTTP_400_BAD_REQUEST)
             seen.add(weekday)
-            rows.append({'weekday': weekday, 'opens': opens, 'closes': closes, 'closed': bool(raw.get('closed'))})
+            rows.append({'weekday': weekday, 'opens': opens, 'closes': closes, 'closed': _parse_flag(raw.get('closed'))})
         if len(rows) != 7:
             return Response({'error': 'احفظ أيام الأسبوع السبعة مع بعض.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
@@ -326,8 +386,8 @@ class OwnerBlockList(OwnerView):
     def post(self, request):
         day = _parse_day(request.data.get('day'))
         try:
-            start_t = time.fromisoformat(str(request.data.get('start', '')))
-            end_t = time.fromisoformat(str(request.data.get('end', '')))
+            start_t = _parse_time(request.data.get('start'))
+            end_t = _parse_time(request.data.get('end'))
         except (ValueError, TypeError):
             return Response({'error': 'حدد الفترة بالدقيقة من غير ثواني.'}, status=status.HTTP_400_BAD_REQUEST)
         if not day:

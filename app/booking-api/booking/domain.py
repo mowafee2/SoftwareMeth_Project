@@ -11,7 +11,8 @@ def phone_number(value):
     value=value.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩','0123456789'))
     value=re.sub(r'[\s()-]','',value)
     if value.startswith('+20'): value='0'+value[3:]
-    if not re.fullmatch(r'01[0125]\d{8}',value): raise RuleError('اكتب رقم موبايل مصري صحيح من ١١ رقم.')
+    # [0-9], not \d: \d also accepts look-alike digits from other scripts.
+    if not re.fullmatch(r'01[0125][0-9]{8}',value): raise RuleError('اكتب رقم موبايل مصري صحيح من ١١ رقم.')
     return value
 
 def local_dt(day,t): return timezone.make_aware(datetime.combine(day,t))
@@ -49,12 +50,23 @@ def effective_schedule(day):
     return None
 
 
+def lock_weekly(day):
+    """Lock the weekly row of this date's weekday and return it (or None).
+
+    A date without its own Schedule row has nothing else to lock, so everything that books on such a
+    date, or creates its Schedule row, takes this lock first. Otherwise a booking and a change of
+    hours could each miss the other's uncommitted write and both succeed."""
+    return WeeklyHours.objects.select_for_update().filter(weekday=day.weekday()).first()
+
+
 def save_weekly(rows):
     """Save the whole weekly template atomically. rows: list of dicts with
     weekday/opens/closes/closed. Refuses changes that would cut off existing
     bookings on dates the template governs (dated overrides are left alone)."""
     today = timezone.localdate()
     with transaction.atomic():
+        # Lock before checking for conflicts, always in weekday order (no deadlock between two saves).
+        list(WeeklyHours.objects.select_for_update().order_by('weekday'))
         for row in rows:
             weekday, opens, closes, closed = row['weekday'], row['opens'], row['closes'], row['closed']
             if opens.second or closes.second: raise RuleError('حدد الساعات بالدقيقة من غير ثواني.')
@@ -97,8 +109,10 @@ def reserve(*,service,start,name,phone,booking=None,owner=False):
             day=timezone.localtime(start).date()
             s=Schedule.objects.select_for_update().filter(day=day).first()
             if not s:
-                w=WeeklyHours.objects.select_for_update().filter(weekday=day.weekday()).first()
-                if w: s=_Effective(day, w.opens, w.closes, w.closed, 'weekly')
+                w=lock_weekly(day)
+                # The owner may have given this date its own hours while we waited for the lock.
+                s=Schedule.objects.select_for_update().filter(day=day).first()
+                if not s and w: s=_Effective(day, w.opens, w.closes, w.closed, 'weekly')
             if not s: raise RuleError('صاحب المحل لسه محددش مواعيد اليوم ده.')
             if booking:
                 booking=Booking.objects.select_for_update().get(pk=booking.pk)
@@ -142,7 +156,7 @@ def set_status(booking,status,owner=False):
         # have no dated row, so lock the weekly row instead.
         _day = timezone.localtime(booking.start).date()
         if not Schedule.objects.select_for_update().filter(day=_day).exists():
-            WeeklyHours.objects.select_for_update().filter(weekday=_day.weekday()).first()
+            lock_weekly(_day)
         b=Booking.objects.select_for_update().get(pk=booking.pk)
         can_change(b,owner)
         if status in ['completed','no_show'] and b.start>timezone.now(): raise RuleError('مينفعش تسجل زيارة أو عدم حضور قبل الميعاد.')
@@ -153,6 +167,7 @@ def save_schedule(day,opens,closes,closed):
     if opens.second or closes.second or opens.microsecond or closes.microsecond: raise RuleError('حدد الساعات بالدقيقة من غير ثواني.')
     if not closed and closes <= opens: raise RuleError('نهاية الشغل لازم تكون بعد البداية في نفس اليوم.')
     with transaction.atomic():
+        lock_weekly(day)
         s,_=Schedule.objects.get_or_create(day=day)
         s=Schedule.objects.select_for_update().get(pk=s.pk)
         bookings=Booking.objects.filter(start__date=day).exclude(status='cancelled')
@@ -168,7 +183,9 @@ def add_block(day,start,end):
             if not s:
                 # Blocking part of a weekly-governed day snapshots the template
                 # into a dated override, so the block has a row to attach to.
-                w=WeeklyHours.objects.filter(weekday=day.weekday()).first()
+                w=lock_weekly(day)
+                s=Schedule.objects.select_for_update().filter(day=day).first()
+            if not s:
                 if not w or w.closed: raise RuleError('حدد ساعات الشغل لليوم الأول.')
                 s=Schedule.objects.create(day=day, opens=w.opens, closes=w.closes, closed=False)
             if start.second or end.second or start.microsecond or end.microsecond: raise RuleError('حدد الفترة بالدقيقة من غير ثواني.')

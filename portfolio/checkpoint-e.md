@@ -1,41 +1,105 @@
-# Checkpoint E - Reproducibility, artifact identity, CI/CD, release (L17-L18)
+# Checkpoint E - Build, CI/CD, release, monitoring, recovery (L17-L20)
 
 ## Run contract (L17)
-**Needs:** Docker Desktop / Docker with Compose v2. Tested versions: `TODO(you)` record `docker --version` / `docker compose version` from YOUR machine.
+**Needs:** Docker with Compose 2.24.4 or newer. Versions used: `TODO(you)`, output of `docker --version` and `docker compose version` on your machine.
 ```sh
 cd app
 cp .env.example .env            # PowerShell: Copy-Item .env.example .env   -> then replace every CHANGE_ME
-docker compose up --build -d
-docker compose ps
+docker compose up --build -d --wait
 docker compose exec identity-api python manage.py createsuperuser   # owner account (demo data only)
 ```
-**Expect:** site at http://127.0.0.1:8000/, owner login at http://127.0.0.1:8000/owner/login/ (the plan PDF says `/login/owner/` - that path is a typo; the app serves `/owner/login/`).
-**Common problems:** compose stops with "Set BOOKING_DB_PASSWORD in .env" (fill the three passwords); changing DB passwords after first start has no effect because the init script only runs on an empty volume (`docker compose down -v` resets data); recreating `web` ends owner sessions.
-**Status:** `observed` = tests and smoke scripts on a local non-Docker stack; **Docker Compose has NOT been run by me.** `TODO(you)`: run it from a clean clone and paste output into `evidence/compose-clean-run.txt`.
+`--wait` returns when all five services are healthy. **Expect** the site at http://127.0.0.1:8000/ and the owner login at http://127.0.0.1:8000/owner/login/.
+
+| Problem | Reason and fix |
+|---|---|
+| "Set BOOKING_DB_PASSWORD in .env" | fill the three passwords |
+| New database password has no effect | the init script runs only on an empty volume. `docker compose down -v` starts over and **deletes all data** |
+| Owner is logged out after an update | sessions live inside the `web` container |
+| A service is `unhealthy` | `docker compose logs <service>` |
+| Port 8000 is in use | stop the other program, or change the left number in `compose.yaml`, gateway, `ports` |
+
+**Status:** GitHub Actions built the real images, started the system and ran the smoke tests and the restore drill (`evidence/github-first-green-run.txt`).
+`TODO(you)`: run it once from a clean clone on your computer and save the output as `evidence/compose-clean-run.txt`.
 
 ## Artifact identity
-- Source: git commit SHA. Dependencies: `requirements.lock` per service (resolved 2026-11-28, tests re-run on those versions - observed).
-- Base images: `python:3.12-alpine`, `postgres:16-alpine`, `nginx:stable-alpine` are **floating tags**; CI records image IDs/digests in `artifact-identity.txt`. `TODO(you)`: after your first real build, pin base images by digest.
-- Build once, test the same image: CI builds with `docker compose build`, then `docker compose up --no-build` runs the identical images.
+- Source: commit SHA. Python packages: exact versions in `requirements.lock`.
+- Images: built once in CI, identified by digest, and deployed by that digest (`release.env`). PostgreSQL is deployed with the digest that was tested.
+- The base images in the Dockerfiles are still moving tags (`python:3.12-alpine`, `nginx:stable-alpine`): two builds of the same commit can differ.
+  `TODO(you)`: after the first real build, decide whether to pin them by digest. Dependabot then proposes updates.
 
-## CI/CD pipeline (L18) - `.github/workflows/ci.yml`
-Push/PR -> **test** (PostgreSQL service, `REQUIRE_POSTGRES=1`, mutation check) -> **pull db image + build once** -> record identity -> **Trivy** gate -> run same images -> **smoke** (gateway Host/CSRF + booking e2e) -> logs/artifacts -> **release-gate** (manual approval via GitHub Environment `release`).
-Status: `actionlint` passes (observed); **never executed on GitHub** (unknown).
-Trivy policy (proposed): the gate blocks HIGH/CRITICAL findings that have a fix. `--ignore-unfixed` **hides** unfixed findings from the gate, so they are NOT reported by it; a separate report-only step (`trivy-report-all.log`, never blocks) lists them. Waivers in `.trivyignore` need reason + review date.
-Release verification (observed with a stubbed docker, 6 scenarios; not run on GitHub): the release job fails if the expected image count is missing/zero, any image ID differs, or fewer images were verified than expected.
-Smoke honesty: `smoke-gateway.sh` only proves Host/CSRF handling (it still passes if a backend is down - I verified this); `smoke-booking.py` is the one that proves the system works.
+## CI/CD (L18)
+Full description with diagram, triggers and jobs: `ci-cd-workflow.md`.
 
-## Release strategy and recovery (proposed, not exercised)
-Environments: local (dev), CI (test), optional local staging. No public production. **Continuous Delivery** with human approval; not Continuous Deployment.
-**Build once, promote the same artifact:** after tests, scan and smoke pass, CI saves the exact tested images (`docker save`) as the `tested-images` artifact (14-day retention). The release job loads them and compares each image ID with `artifact-identity.txt`; a mismatch fails the job. Optional stronger version (not done): push to GitHub Container Registry tagged with the commit SHA and record the digest.
-Stop on failing booking tests or smoke. Rollback: redeploy previous approved commit/artifact, after checking DB migration compatibility. Data recovery drill to try: `docker compose exec db pg_dump -U postgres booking > booking.sql`, restore into a fresh volume.
+| Gate | Risk it answers | Who reacts |
+|---|---|---|
+| tests, mutation check | the claim is broken | author of the change |
+| gitleaks | a password in the history | author; the password must also be changed |
+| bandit, pip-audit, Trivy | known weak code or packages | `TODO(you)`, within how many days? |
+| smoke, restore drill | the parts do not work together; a backup is useless | author |
+| approval | wrong moment, risky migration | `TODO(you)` |
+| guest journey during the deployment | everything is "healthy" but nobody can book | `deploy.sh`, then the release owner |
 
-## Manual approval is NOT enforced by the workflow file
-`environment: release` only names an environment. Approval exists only if the repo has it configured:
-- [ ] GitHub repo -> Settings -> Environments -> `release` -> **Required reviewers** (add yourself or a classmate; on a private repo of a free account this feature may be unavailable - then say so and record the limitation).
-- [ ] Save a screenshot of the setting and of a run waiting for approval in `evidence/`.
-Until both boxes are ticked, treat the release gate as **proposed**.
+- **Trivy policy:** blocks HIGH and CRITICAL findings that have a fix. Findings without a fix, and `gosu` inside the PostgreSQL image, appear only in the report `trivy-report-all.log`. Exceptions go into `.trivyignore` with a reason and a review date.
+- **First real finding (pull request 1, 25 Dec 2026):** the gate stopped the build because of three HIGH findings in `busybox` of the nginx image. The gateway image now installs Alpine's updates. One of the three also exists in the official PostgreSQL image, which we do not build: exception with review date in `.trivyignore`. `TODO(you)`: do we accept it?
+- **Trivy version:** 0.69.3 on purpose. Versions 0.69.4 to 0.69.6 were malicious (advisory GHSA-69fq-xp46-6x23, March 2026).
+- **Not enforced by the file itself:** the approval (Settings > Environments > `release` > Required reviewers) and the rule that a red check blocks a merge (Settings > Branches). `TODO(you)`: set both and save screenshots in `evidence/`. If your GitHub plan does not offer them for a private repository, write that here.
 
-## Gate demonstration (to do)
-1. Green run: push the branch, save the run URL + downloaded artifacts in `evidence/`.
-2. Red run: Actions -> ci -> Run workflow -> tick `inject_mutation`. Expected: `test` fails, later jobs do not run, no release. Save the URL. (Never merge/deploy it.)
+## Release strategy (L19)
+**Chosen: replace everything at once, after approval, with a guest journey as the check.** Deployment and release are the same moment here.
+
+| Strategy | Why not now |
+|---|---|
+| Rolling | there is one instance of each service, so nothing to replace in batches; `web` keeps sessions in its own container |
+| Blue-green | best next step: it would check the new version before guests reach it. It needs a second set of containers and a traffic switch, and both versions would share one database |
+| Canary | a barbershop has few bookings per day. A 5% group would be empty for hours and prove nothing |
+| Feature flag | useful when one risky behaviour can be guarded. No current change needs it |
+
+**How exposure is limited:** a person chooses the time; the check starts right after the new version is up; a failure ends the exposure without waiting for anybody.
+**Limit:** during the restart the site is away for some seconds, and until the check ends guests can meet a broken version.
+**Reconsider** when a release must happen during busy hours, or a second machine exists: then blue-green.
+
+"Production" is one machine in the shop (`decisions.md`, D4). Until it is connected, the deploy job is a **rehearsal** and nothing stays online. `TODO(you)`: say which of the two you show.
+
+## The user signal: SLI and SLO (L19, L20)
+| | |
+|---|---|
+| Eligible journeys | a guest submits a complete booking form on the website |
+| Good outcome | the guest sees a booking code, **or** a clear refusal (slot taken, one booking per day) |
+| Bad outcome | no usable answer: service down, too slow, or an error. A stored booking without a visible code is also bad |
+| **SLI** | good journeys / eligible journeys, metric `booking_journeys_total` |
+| **SLO** | at least 99% good over 7 days. Agreed by Mohamed; not yet discussed with a shop owner. One failure among 50 attempts already breaks it |
+| After a release | window 30 minutes, threshold one failed journey, action: pause and decide |
+| Owner | `TODO(you)`: one name who may pause and who verifies |
+
+**Why not health checks:** when `booking-api` is stopped, the booking page still answers 200. The journey count noticed it, the page status did not (scenario 6 in the evidence).
+**Not measured:** guests who give up before submitting, direct API clients, and *why* a journey failed. For that, read the logs of the three services at that time; there is no shared request ID to follow one booking through them (gap).
+
+Other alerts (service down, server errors, slow answers, wrong owner passwords): `runbook.md`. All alerts are visible on a page only; nobody is notified.
+
+## Recovery (L20)
+Observe, pause, assess, act, verify. The decision table and commands are in `runbook.md`, section "Decide".
+
+| Situation | Response | What it cannot undo |
+|---|---|---|
+| New version broken, database structure unchanged | **fallback**, automatic | bookings made or refused by the broken version |
+| New version broken **and** structure changed | automatic **pause**, then a person chooses | the migration itself |
+| Old code cannot read the new data | **fall-forward** with a corrected release | time offline until it is ready |
+| Data damaged | restore the backup made before the deployment | every booking after that backup |
+
+Rule for migrations: a release may add (with a default) but not rename or remove. Removing comes one release later, when no old version needs it.
+
+## Completeness checklist (L20)
+| Question | Demonstrated | Missing | Remaining risk and owner |
+|---|---|---|---|
+| **Reproduce:** exact inputs and artifact? | locked packages, images by digest, real images built and started on GitHub | run on our own computers | base images are moving tags. `TODO(you)` |
+| **Integrate:** did a check change a release action? | the mutation turns the test red; Trivy stopped a real build on GitHub; a broken release was refused by `deploy.sh` | approval setting, first real release | `release` and `deploy` have not run on GitHub yet |
+| **Release:** are exposure, signal and owner explicit? | strategy, SLI, alerts tested on the running system | real guests, agreed SLO, named owner | a sample of one journey does not represent every guest |
+| **Recover:** is the route verified? | fallback, pause, fall-forward, restore: six scenarios | practice by us; loss of the machine | backups are on the same machine |
+| **Bound:** what is not proven? | gaps in `test-cases.md` and `security.md` | load, real browsers, clock change | accepted by: `TODO(you)` |
+
+Evidence: `evidence/release-and-recovery-standin-2026-12-25.txt`, `evidence/compose-and-deploy-standin-2026-12-25.txt`.
+
+## Demonstrations to do on GitHub
+1. **Green:** done, `evidence/github-first-green-run.txt`. A real stop by a gate: `evidence/github-trivy-gate-stopped-build.txt`.
+2. **Red:** Actions > ci > Run workflow > tick `inject_mutation`. Expected: `test` fails, nothing is built or released. Save the link.
+3. **Recovery** on your machine: deploy a release, then one that you broke on purpose, and save the output.

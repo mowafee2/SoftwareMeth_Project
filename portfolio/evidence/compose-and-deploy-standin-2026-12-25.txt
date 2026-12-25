@@ -1,0 +1,134 @@
+# Sandbox run (see portfolio/ai-usage-log.md), 2026-12-25T16:22:27Z. Not a run on our computers or on GitHub.
+# The real compose files, Dockerfiles, scripts and the shell steps of ci.yml were executed. Because Docker Hub and ghcr.io were
+# not reachable, STAND-IN base images (Ubuntu with Python 3.12, PostgreSQL 16, nginx 1.24, Prometheus 2.45) replaced
+# python:3.12-alpine, postgres:16-alpine, nginx:stable-alpine and prom/prometheus, and a local registry replaced ghcr.io.
+# So this shows that the wiring works. It does NOT show that the real base images build, and Trivy was not run.
+### build-scan-smoke / Create .env with throwaway CI passwords: rc=0
+### build-scan-smoke / Pull third-party image and build ours once: rc=0
+### build-scan-smoke / Record artifact identity: rc=0
+run=https://github.com/Me/Ehgez/actions/runs/1
+build_command=docker compose build
+expected_built_images=4
+docker=Docker version 29.10.2, build 57d3ebd
+compose=5.8.1
+556d1b840a600a974171165720a4a50bd0e4bc76eeed0e3dfba54d86ef416065  booking-api/requirements.lock
+d91b570464ffb8c1ca8b0d4b7fb23c58a71d0a82ca75cfc77593e74bab422892  identity-api/requirements.lock
+8f103f0cd3e56aa1911a5e429f2ecc7f9ccdabeb1bd19aa1407dece7c38de8d8  web/requirements.lock
+image=ehgez-booking-api id=sha256:55b5a16f86fc21e46c05e2a68cde2e568ab89f67ca44447faf75b359a874af6d repo_digest=ehgez-booking-api@sha256:55b5a16f86fc21e46c05e2a68cde2e568ab89f67ca44447faf75b359a874af6d
+image=ehgez-gateway id=sha256:05c6a985e13948f06d3ea1d4676754fa778332c396c4b1093f224a5545ad82f6 repo_digest=ehgez-gateway@sha256:05c6a985e13948f06d3ea1d4676754fa778332c396c4b1093f224a5545ad82f6
+image=ehgez-identity-api id=sha256:c0af7c8737031493e1346028c97df5270021466784b735d5873a4775a455a1f8 repo_digest=ehgez-identity-api@sha256:c0af7c8737031493e1346028c97df5270021466784b735d5873a4775a455a1f8
+image=ehgez-web id=sha256:5deda594a0f88f555976d875982929d4c93d08caf0d4d8dfaa3e78dec4a39603 repo_digest=ehgez-web@sha256:5deda594a0f88f555976d875982929d4c93d08caf0d4d8dfaa3e78dec4a39603
+image=postgres:16-alpine id=sha256:0ec9a58d7554f454029a163ec3f31aa915d0bcf5b85d5bde434d430888518885 repo_digest=postgres@sha256:0ec9a58d7554f454029a163ec3f31aa915d0bcf5b85d5bde434d430888518885
+
+### build-scan-smoke / Run the SAME images (no rebuild): rc=0
+### build-scan-smoke / Smoke - gateway Host/CSRF: rc=0
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+
+### build-scan-smoke / Smoke - services, both databases, owner data closed: rc=0
+  ok  home page -> 200
+  ok  services (booking database) -> 200
+  ok  unknown token refused (identity database) -> 401
+  ok  owner data without token refused -> 403
+  ok  owner data with a bad token refused -> 403
+SMOKE-READ OK
+
+### build-scan-smoke / Smoke - end-to-end booking (book, conflict, lookup, cancel): rc=0
+  ok  list services -> 200
+  ok  list schedules -> 200
+  ok  availability 2026-12-27 -> 200
+  using slot 2026-12-27T21:30:00+02:00
+  ok  customer A books the slot -> 201
+  ok  customer B, same slot, is rejected -> 400
+  ok  lookup with code + phone -> 200
+  ok  cleanup: cancel booking A -> 200
+SMOKE-BOOKING OK: book -> conflict -> lookup -> cancel behaved as specified
+
+### build-scan-smoke / Recovery - back up both databases and restore them: rc=0
+BACKUP OK: app/backups/20261225T162300Z
+booking: 16 tables, row counts equal (auth_group=0 auth_group_permissions=0 auth_permission=48 auth_user=0 auth_user_groups=0 auth_user_user_permissions=0 booking_block=0 booking_booking=1 booking_lookupguard=1 booking_occupancy=0 booking_schedule=0 booking_service=3 booking_shop=1 booking_weeklyhours=7 django_content_type=12 django_migrations=16 )
+identity: 10 tables, row counts equal (accounts_loginguard=1 accounts_ownertoken=0 auth_group=0 auth_group_permissions=0 auth_permission=24 auth_user=0 auth_user_groups=0 auth_user_user_permissions=0 django_content_type=6 django_migrations=15 )
+RESTORE DRILL OK: backups/20261225T162300Z/ restored in 3s
+
+### build-scan-smoke / Save the exact tested images (build once, promote the same artifact): rc=0
+project images to save (4 of 4 expected): ehgez-booking-api
+ehgez-gateway
+ehgez-identity-api
+ehgez-web
+-rw-r--r-- 1 root root 299M Dec 25 17:23 ../images.tar.gz
+
+### build-scan-smoke / Collect logs: rc=0
+### build-scan-smoke / Tear down: rc=0
+### release / Verify the promoted images are the ones that were tested: rc=0
+Loaded image: ehgez-booking-api:latest
+Loaded image: ehgez-gateway:latest
+Loaded image: ehgez-identity-api:latest
+Loaded image: ehgez-web:latest
+same image: ehgez-booking-api sha256:55b5a16f86fc21e46c05e2a68cde2e568ab89f67ca44447faf75b359a874af6d
+same image: ehgez-gateway sha256:05c6a985e13948f06d3ea1d4676754fa778332c396c4b1093f224a5545ad82f6
+same image: ehgez-identity-api sha256:c0af7c8737031493e1346028c97df5270021466784b735d5873a4775a455a1f8
+same image: ehgez-web sha256:5deda594a0f88f555976d875982929d4c93d08caf0d4d8dfaa3e78dec4a39603
+
+### release / Publish the tested images and record their digests: rc=0
+GATEWAY_IMAGE=localhost:5000/me/ehgez/gateway@sha256:05c6a985e13948f06d3ea1d4676754fa778332c396c4b1093f224a5545ad82f6
+WEB_IMAGE=localhost:5000/me/ehgez/web@sha256:5deda594a0f88f555976d875982929d4c93d08caf0d4d8dfaa3e78dec4a39603
+BOOKING_API_IMAGE=localhost:5000/me/ehgez/booking-api@sha256:55b5a16f86fc21e46c05e2a68cde2e568ab89f67ca44447faf75b359a874af6d
+IDENTITY_API_IMAGE=localhost:5000/me/ehgez/identity-api@sha256:c0af7c8737031493e1346028c97df5270021466784b735d5873a4775a455a1f8
+DB_IMAGE=postgres@sha256:0ec9a58d7554f454029a163ec3f31aa915d0bcf5b85d5bde434d430888518885
+
+### deploy / Copy the run files to the deployment folder: rc=0
+
+### deploy / Deploy the tested images (backup, start, check, automatic rollback): rc=0
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+  ok  home page -> 200
+  ok  services (booking database) -> 200
+  ok  unknown token refused (identity database) -> 401
+  ok  owner data without token refused -> 403
+  ok  owner data with a bad token refused -> 403
+SMOKE-READ OK
+deploy: OK: the release is live
+
+
+### A broken candidate (web image that exits at start) after a good one
+deploy: candidate: RELEASE_SHA=broken-candidate
+BACKUP OK: app/backups/20261225T162355Z
+web-1           | simulated crash
+deploy: the candidate failed its checks; starting the previous release again
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+SMOKE-READ OK
+DEPLOY FAIL: the candidate failed its checks; the previous release is running again
+history:
+2026-12-25T16:23:54Z deployed RELEASE_SHA=ffffffffffffffffffffffffffffffffffffffff
+2026-12-25T16:23:57Z FAILED RELEASE_SHA=broken-candidate
+web is running localhost:5000/me/ehgez/web@sha256:5deda594a0f88f555976d875982929d4c93d08caf0d4d8dfaa3e78dec4a39603
+
+### Owner path through the pages (test account, deleted with the volume)
+Superuser created successfully.
+login POST: 302 -> http://127.0.0.1:8000/owner/
+owner/: 200
+owner/hours/: 200
+owner/services/: 200
+owner/blocks/: 200
+owner/settings/: 200
+owner/manual/: 200
+2026-12-25 18:24:04,630 WARNING security event=owner_denied method=GET path=/api/booking/owner/bookings/
+2026-12-25 18:23:54,445 WARNING security event=login_failed failures=1
+2026-12-25 18:24:04,466 WARNING security event=login_failed failures=2
+2026-12-25 18:24:06,627 INFO security event=login_ok user_id=1
+
+### Monitoring: 6 wrong owner passwords, then web stopped
+firing ServiceDown | web does not answer
+
+### Monitoring again, after the login rule was corrected (the first rule missed failures that followed a restart)
+401 401 401 401 401 401 
+firing ServiceDown | web does not answer
+firing OwnerLoginFailures | At least 5 refused owner logins in 15 minutes
+
+### Real restore, following runbook.md step by step
+booked 201 -> backup -> "1 bookings, 30 minutes"
+all bookings deleted on purpose -> "0 bookings, 0 minutes"
+restore of both dumps (rc=0, rc=0) -> "1 bookings, 30 minutes"; SMOKE-READ OK; SMOKE-BOOKING OK
+
+### End all owner sessions (incident step), and database role separation
+token verify 200 -> delete from accounts_ownertoken -> token verify 401
+role booking  -> database identity: FATAL: permission denied for database "identity"
+role identity -> database booking:  FATAL: permission denied for database "booking"

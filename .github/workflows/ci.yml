@@ -1,11 +1,17 @@
-# CI/CD for the course edition: test -> build once -> scan -> run the SAME images -> smoke -> manual release gate.
-# Not yet run on GitHub (written and checked locally only). First push = first real evidence;
-# save the run link and downloaded artifacts in portfolio/evidence/.
+# CI/CD: test + security checks -> build once -> scan -> run the SAME images -> smoke + restore drill
+#        -> human approval -> publish the tested images by digest -> deploy that digest, roll back on failure.
+#
+# Explained step by step in portfolio/ci-cd-workflow.md.
+#
+# Actions are pinned to commit SHAs, because a tag can be moved to different code.
 name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
+  schedule:
+    - cron: '17 5 * * 1'   # Mondays: new CVEs appear even when the code does not change (test + security jobs only)
   workflow_dispatch:
     inputs:
       inject_mutation:
@@ -17,8 +23,11 @@ permissions:
   contents: read
 
 env:
-  COMPOSE_PROJECT_NAME: ehgez
-  TRIVY_IMAGE: aquasec/trivy:0.57.1   # pinned; bump deliberately and record why
+  # 0.69.3 is the last version before the March 2026 attack on Trivy's own releases (GHSA-69fq-xp46-6x23:
+  # 0.69.4 to 0.69.6 were malicious). Read the advisory before moving to a newer version.
+  TRIVY_IMAGE: aquasec/trivy:0.69.3
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1
+  PROMETHEUS_IMAGE: prom/prometheus:v3.17.0   # same as app/compose.monitoring.yaml
 
 jobs:
   test:
@@ -39,8 +48,8 @@ jobs:
       DB_PASSWORD: ci-only-not-a-secret
       REQUIRE_POSTGRES: '1'     # a skipped concurrency test FAILS the run instead of passing silently
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Demo only - inject mutation
@@ -51,6 +60,8 @@ jobs:
           old="Occupancy(minute=m,booking=booking)"; assert old in s
           open(p,'w',encoding='utf-8').write(s.replace(old,"Occupancy(minute=m+timedelta(microseconds=__import__('random').randint(1,999999)),booking=booking)"))
           PY
+      - name: Every test is listed in portfolio/test-cases.md
+        run: python app/scripts/check-test-list.py
       - name: Install pinned dependencies
         run: |
           pip install -r app/booking-api/requirements.lock
@@ -71,8 +82,8 @@ jobs:
       - name: Mutation check (test must fail on broken code)
         if: ${{ !inputs.inject_mutation }}
         working-directory: app
-        run: set -o pipefail; ./scripts/mutation-check.sh 2>&1 | tee ../mutation-check.log
-      - uses: actions/upload-artifact@v4
+        run: set -o pipefail; sh ./scripts/mutation-check.sh 2>&1 | tee ../mutation-check.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: test-evidence
@@ -81,11 +92,37 @@ jobs:
             mutation-check.log
             pip-freeze.txt
 
-  build-scan-smoke:
-    needs: test
+  security:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # secrets are searched in the whole history, not only in the last commit
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Secrets in the git history (gitleaks)
+        run: docker run --rm -v "$PWD:/repo:ro" "$GITLEAKS_IMAGE" git /repo --redact --no-banner
+      - name: Static analysis of our Python code (bandit, medium severity and above)
+        run: |
+          pip install --quiet bandit==1.9.4 pip-audit==2.10.1
+          bandit -q -r app/booking-api app/identity-api app/web -x '*/tests.py,*/test_*.py' --severity-level medium
+      - name: Known vulnerabilities in the locked Python packages (pip-audit)
+        run: |
+          for s in booking-api identity-api web; do
+            echo "=== $s"; pip-audit --no-deps --disable-pip -r "app/$s/requirements.lock"
+          done
+      - name: Alert rules do what they say (promtool)
+        run: |
+          docker run --rm -v "$PWD/monitoring/local:/m:ro" -w /m --entrypoint promtool "$PROMETHEUS_IMAGE" check config prometheus.yml
+          docker run --rm -v "$PWD/monitoring/local:/m:ro" -w /m --entrypoint promtool "$PROMETHEUS_IMAGE" test rules alerts_test.yml
+
+  build-scan-smoke:
+    needs: [test, security]
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Create .env with throwaway CI passwords
         working-directory: app
         run: |
@@ -120,13 +157,16 @@ jobs:
         working-directory: app
         run: |
           # Policy (see portfolio/checkpoint-e.md): block HIGH and CRITICAL findings that have a fix available.
-          # NOTE: --ignore-unfixed HIDES unfixed findings from this gate entirely. They are listed only by the
-          # separate report-only step below. Waivers go in .trivyignore WITH a reason and review date.
+          # NOTE: --ignore-unfixed HIDES unfixed findings from this gate; the report-only step below lists them.
+          # gosu (a small Go program inside the official postgres image) is skipped here: scanners flag the Go
+          # version it was built with, and we cannot rebuild it. It stays visible in the report-only step.
+          # Waivers go in .trivyignore WITH a reason and review date.
           set -o pipefail
           for img in $(docker compose config --images | sort -u); do
             echo "=== scanning $img ==="
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$GITHUB_WORKSPACE:/repo" "$TRIVY_IMAGE" image \
               --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+              --skip-files /usr/local/bin/gosu \
               --ignorefile /repo/.trivyignore "$img" 2>&1 | tee -a ../trivy.log
           done
       - name: Trivy report (informational, never blocks) - includes UNFIXED HIGH/CRITICAL
@@ -141,18 +181,17 @@ jobs:
           done
       - name: Run the SAME images (no rebuild)
         working-directory: app
-        run: docker compose up -d --no-build
-      - name: Wait for the system to answer
-        run: |
-          for i in $(seq 1 60); do
-            curl -sf http://127.0.0.1:8000/api/booking/services/ >/dev/null && exit 0
-            sleep 2
-          done
-          echo "system did not become ready in 120s"; exit 1
+        run: docker compose up -d --no-build --wait --wait-timeout 180
       - name: Smoke - gateway Host/CSRF
-        run: ./app/scripts/smoke-gateway.sh http://127.0.0.1:8000
+        run: sh app/scripts/smoke-gateway.sh http://127.0.0.1:8000
+      - name: Smoke - services, both databases, owner data closed
+        run: sh app/scripts/smoke-read.sh http://127.0.0.1:8000
       - name: Smoke - end-to-end booking (book, conflict, lookup, cancel)
         run: python3 app/scripts/smoke-booking.py http://127.0.0.1:8000
+      - name: Recovery - back up both databases and restore them
+        run: |
+          set -o pipefail
+          { sh app/scripts/backup.sh && sh app/scripts/restore-drill.sh; } 2>&1 | tee restore-drill.log
       - name: Save the exact tested images (build once, promote the same artifact)
         working-directory: app
         run: |
@@ -174,7 +213,7 @@ jobs:
         if: always()
         working-directory: app
         run: docker compose down -v
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: build-scan-smoke-evidence
@@ -183,25 +222,29 @@ jobs:
             trivy.log
             trivy-report-all.log
             artifact-identity.txt
+            restore-drill.log
             compose.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tested-images
           path: images.tar.gz
           retention-days: 14   # short-lived on purpose: this is a course project, not a registry
 
-  # Continuous DELIVERY, not deployment: a human approves before anything is "released".
-  # Configure in GitHub: repo Settings > Environments > "release" > Required reviewers.
-  release-gate:
+  # Continuous DELIVERY: a person approves before anything is published or deployed.
+  # The approval exists only after you set it up: Settings > Environments > "release" > Required reviewers.
+  release:
     needs: build-scan-smoke
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment: release
+    permissions:
+      contents: read
+      packages: write   # this job only: push the tested images to the GitHub registry
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tested-images
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build-scan-smoke-evidence
       - name: Verify the promoted images are the ones that were tested
@@ -210,6 +253,7 @@ jobs:
           case "$want" in ''|*[!0-9]*|0) echo "ERROR: expected_built_images missing or zero in artifact-identity.txt"; exit 1;; esac
           gunzip -c images.tar.gz | docker load
           fail=0; checked=0
+          # shellcheck disable=SC2013  # image names contain no spaces
           for img in $(grep -o '^image=ehgez-[^ ]*' artifact-identity.txt | cut -d= -f2); do
             id_want=$(grep "^image=$img " artifact-identity.txt | sed 's/.* id=\([^ ]*\) .*/\1/')
             id_got=$(docker image inspect --format '{{.Id}}' "$img" 2>/dev/null || echo missing)
@@ -221,10 +265,82 @@ jobs:
           done
           if [ "$checked" -ne "$want" ]; then echo "ERROR: verified $checked images, expected $want"; fail=1; fi
           exit $fail
-      - run: |
-          echo "Release candidate $GITHUB_SHA approved by a reviewer after tests, scan and smoke passed." | tee release-record.txt
-          echo "Rollback = redeploy the previous approved commit (check DB migration compatibility first)." | tee -a release-record.txt
-      - uses: actions/upload-artifact@v4
+      - name: Publish the tested images and record their digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "RELEASE_SHA=$GITHUB_SHA" > release.env
+          for svc in gateway web booking-api identity-api; do
+            docker tag "ehgez-$svc" "$repo/$svc:$GITHUB_SHA"
+            docker push --quiet "$repo/$svc:$GITHUB_SHA"
+            digest=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$repo/$svc:$GITHUB_SHA" | grep "^$repo/$svc@" | head -1)
+            var=$(echo "$svc" | tr 'a-z-' 'A-Z_')_IMAGE
+            echo "$var=$digest" >> release.env
+          done
+          # PostgreSQL is not ours: use the digest that was scanned and tested, not the moving tag.
+          echo "DB_IMAGE=$(sed -n 's/^image=postgres:.* repo_digest=//p' artifact-identity.txt)" >> release.env
+          cat release.env
+          [ "$(grep -cE '_IMAGE=.+@sha256:[0-9a-f]{64}$' release.env)" -eq 5 ] || { echo "ERROR: a digest is missing"; exit 1; }
+      - name: Log out of the registry
+        if: always()
+        run: docker logout ghcr.io
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-record
-          path: release-record.txt
+          name: release
+          path: release.env
+
+  # Where this runs is decided by two repository variables (Settings > Secrets and variables > Actions > Variables):
+  #   DEPLOY_RUNNER  label of a self-hosted runner on the shop's machine
+  #   DEPLOY_DIR     folder on that machine; it must already hold app/.env
+  # Without them the job is a REHEARSAL: the same steps on a temporary GitHub machine that is deleted afterwards.
+  # Use a self-hosted runner only while the repository is private. Setup: portfolio/runbook.md.
+  deploy:
+    needs: release
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-24.04' }}
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - name: Copy the run files to the deployment folder
+        run: |
+          # Outside the workspace on purpose: checkout deletes untracked files, and .env, backups/ and .release/ must survive.
+          dir="${DEPLOY_DIR:-$RUNNER_TEMP/ehgez}"
+          mkdir -p "$dir/app" "$dir/monitoring"
+          cp -R app/. "$dir/app/"
+          cp -R monitoring/local "$dir/monitoring/"
+          if [ ! -f "$dir/app/.env" ]; then
+            if [ -n "$DEPLOY_DIR" ]; then echo "ERROR: create $dir/app/.env on the machine first"; exit 1; fi
+            echo "::notice::DEPLOY_RUNNER and DEPLOY_DIR are not set: this is a rehearsal, nothing stays online."
+            sed "s/=CHANGE_ME.*/=$(openssl rand -hex 16)/" "$dir/app/.env.example" > "$dir/app/.env"
+          fi
+          echo "dir=$dir" >> "$GITHUB_ENV"
+      - name: Deploy the tested images (backup, start, check, automatic rollback)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          sh "$dir/app/scripts/deploy.sh" release.env 2>&1 | tee deploy.log
+      - name: Log out of the registry
+        if: always()
+        run: docker logout ghcr.io
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: deploy-evidence
+          path: deploy.log

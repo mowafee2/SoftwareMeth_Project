@@ -12,6 +12,10 @@ class ApiError(Exception):
     pass
 
 
+class Unavailable(ApiError):
+    """No usable answer: the service is down, too slow or crashed. Not a rule saying no."""
+
+
 class Unauthorized(ApiError):
     """The owner token was rejected: expired, revoked or never valid."""
 
@@ -23,7 +27,7 @@ def _call(method, base, path, token=None, **kwargs):
     try:
         response = requests.request(method, base + path, headers=headers, timeout=settings.API_TIMEOUT, **kwargs)
     except requests.RequestException:
-        raise ApiError('الخدمة مش متاحة دلوقتي. جرّب بعد شوية.')
+        raise Unavailable('الخدمة مش متاحة دلوقتي. جرّب بعد شوية.')
     if response.status_code == 401 and token:
         raise Unauthorized('انتهت الجلسة. سجّل دخولك تاني.')
     if response.status_code == 403 and token:
@@ -33,7 +37,7 @@ def _call(method, base, path, token=None, **kwargs):
             message = response.json().get('error')
         except ValueError:
             message = None
-        raise ApiError(message or 'حصل خطأ غير متوقع.')
+        raise (Unavailable if response.status_code >= 500 else ApiError)(message or 'حصل خطأ غير متوقع.')
     if response.status_code == 204:
         return None
     return response.json()

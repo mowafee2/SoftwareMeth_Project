@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from .models import Block, Booking, Schedule, Service, Shop, WeeklyHours
@@ -12,7 +14,9 @@ class TrimmedDecimalField(serializers.DecimalField):
 
 class ServiceSerializer(serializers.ModelSerializer):
     pk = serializers.IntegerField(source='id', read_only=True)
-    price = TrimmedDecimalField(max_digits=8, decimal_places=2)
+    # Same limits as the database constraints, so a bad value is a 400 with a reason, not a 500.
+    price = TrimmedDecimalField(max_digits=8, decimal_places=2, min_value=Decimal('0.01'))
+    duration = serializers.IntegerField(min_value=15, max_value=480)
 
     class Meta:
         model = Service

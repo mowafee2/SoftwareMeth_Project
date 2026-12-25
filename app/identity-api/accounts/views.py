@@ -1,3 +1,5 @@
+import logging
+from collections.abc import Mapping
 from datetime import timedelta
 
 from django.conf import settings
@@ -8,10 +10,25 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.exceptions import ParseError
 from rest_framework.response import Response
-from rest_framework.views import APIView
+from rest_framework.views import APIView as DRFView
 
 from .models import LoginGuard, OwnerToken, hash_token
+
+# Security events only: never a username (people type passwords there), password or token.
+security_log = logging.getLogger('security')
+
+
+class APIView(DRFView):
+    """Base of every endpoint: a body no view could use is a client error (400), not a crash (500)."""
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        data = request.data
+        # PostgreSQL text cannot hold NUL; the driver raises instead of comparing it.
+        if not isinstance(data, Mapping) or any('\x00' in str(v) for v in data.values()):
+            raise ParseError({'error': 'البيانات المبعوتة مش مظبوطة.'})
 
 
 def healthz(request):
@@ -33,6 +50,7 @@ class Login(APIView):
             guard = LoginGuard.objects.select_for_update().get(pk=guard.pk)
             now = timezone.now()
             if guard.locked_until and guard.locked_until > now:
+                security_log.warning('event=login_refused_while_locked')
                 return Response({'error': 'الحساب مقفول مؤقتًا. جرّب بعد انتهاء مدة القفل.'}, status=status.HTTP_423_LOCKED)
             if guard.locked_until:
                 guard.failures = 0
@@ -43,10 +61,13 @@ class Login(APIView):
                 guard.locked_until = None
                 guard.save()
                 raw, token = OwnerToken.issue(user)
+                security_log.info('event=login_ok user_id=%s', user.pk)
                 return Response({'token': raw, 'expires_at': token.expires_at.isoformat()})
             guard.failures += 1
+            security_log.warning('event=login_failed failures=%s', guard.failures)
             if guard.failures >= 10:
                 guard.locked_until = now + timedelta(minutes=settings.LOCKOUT_MINUTES)
+                security_log.warning('event=login_locked minutes=%s', settings.LOCKOUT_MINUTES)
                 error = 'الحساب اتقفل مؤقتًا بعد ١٠ محاولات غلط.'
             else:
                 error = 'اسم المستخدم أو كلمة السر مش صح.'
@@ -60,6 +81,7 @@ class Logout(APIView):
         user = OwnerToken.authenticate(raw)
         if user:
             OwnerToken.objects.get(key_hash=hash_token(raw)).revoke()
+            security_log.info('event=logout user_id=%s', user.pk)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -93,4 +115,5 @@ class PasswordChange(APIView):
         # Every other session loses access; the one that changed the password stays.
         for token in OwnerToken.objects.filter(user=user, revoked__isnull=True).exclude(key_hash=hash_token(raw)):
             token.revoke()
+        security_log.info('event=password_changed user_id=%s', user.pk)
         return Response({'ok': True})

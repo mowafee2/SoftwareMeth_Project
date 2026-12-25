@@ -43,6 +43,18 @@ TIME_ZONE = 'Africa/Cairo'
 USE_TZ = True
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Everything goes to stdout, where `docker compose logs` reads it.
+#   root      unexpected errors with their traceback (Django alone hides these when DEBUG is off)
+#   security  logins, denials and owner changes; see portfolio/runbook.md
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'line': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'}},
+    'handlers': {'stdout': {'class': 'logging.StreamHandler', 'stream': 'ext://sys.stdout', 'formatter': 'line'}},
+    'root': {'handlers': ['stdout'], 'level': 'WARNING'},
+    'loggers': {'security': {'level': 'INFO'}, 'django.request': {'level': 'ERROR'}},
+}
+
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [],
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],

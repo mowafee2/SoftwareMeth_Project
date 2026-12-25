@@ -1,0 +1,7 @@
+# Applies to `build: ./identity-api`; a .dockerignore one level up would not.
+.env
+*.sqlite3
+.web-secret-key
+staticfiles/
+__pycache__/
+*.pyc

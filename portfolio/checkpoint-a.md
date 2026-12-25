@@ -1,12 +1,12 @@
 # Checkpoint A - Context, claim, systems and stakeholders (L01-L04)
 
 ## Context and scope (L01)
-- **Problem (observed in README/code):** a single barbershop takes bookings by phone/WhatsApp; double bookings and manual scheduling.
-- **Users:** walk-in customers (no account; booking code + phone) and the shop owner (login).
+- **Problem (assumed, taken from our graduation project, no user was asked):** a single barbershop takes bookings by phone/WhatsApp; double bookings and manual scheduling.
+- **Users:** customers (no account; booking code + phone) and the shop owner (login).
 - **Core behaviour in scope:** pick an available slot and confirm one booking with no overlap.
 - **Out of scope now:** online payment, multiple shops, public AWS deployment, notifications.
 - **Constraints:** local-only run (Docker Compose), course deadline, two developers, fictional data only.
-- **Thin increment (proposed):** the strengthened double-booking evidence + a reproducible run + a CI pipeline (not new features).
+- **Thin increment:** stronger evidence for the double-booking rule, a reproducible run and a CI/CD pipeline (not new features).
 - **Starting point:** our graduation project, cut down on 28 November 2026. The first commit of this repository is that version.
 
 ## Claim (L04)
@@ -14,7 +14,16 @@
 - *Supporting evidence (observed):* PostgreSQL concurrency tests, `portfolio/evidence/after-tests.txt` (20/20 repeat runs pass).
 - *What would weaken it:* the OLD test used the same name+phone for both requests, so it could pass via the one-booking-per-person rule -
   shown by `evidence/mutation-check.txt` (old test passes on broken code, new test fails).
-- *Not covered (unknown):* races between a booking and an owner schedule edit; more than 2 parallel clients; non-PostgreSQL databases.
+- *Was unknown, now answered:* a booking could race an owner's schedule edit and both succeeded. Fixed and tested on 25 Dec 2026 (`openspec/changes/close-schedule-edit-race/`).
+- *Not covered (unknown):* more than 2 parallel clients; non-PostgreSQL databases.
+- *Decision:* keep the claim, because the unique minute held in every test, and widen it: a booking must also stay inside the opening hours.
+
+### Three claims, three kinds of evidence (L04)
+| Kind | Claim | Evidence so far | What could make it fail |
+|---|---|---|---|
+| Problem | Booking by phone causes double bookings and waiting in this shop | **none**: `TODO(you)`, one short talk with a barber would already help | the barber says it rarely happens |
+| Behaviour | Overlapping bookings by different customers are never both accepted | tests above | two overlapping bookings in the database |
+| Outcome | The shop has fewer conflicts and less phone work after using it | **none**, and correct software does not prove it | owners keep booking by phone |
 
 ## System map (L02)
 ```mermaid
@@ -41,6 +50,7 @@ Customer change/cancel is allowed until 2 h before the appointment (`CUSTOMER_CU
 | Barber / owner | Full chair, correct hours/prices | High | Hours, prices, cancellations | Lost income, idle time |
 | Developers (us) | Passing course, maintainable system | High (technical) | Architecture and test decisions | Grade, rework |
 | Instructor | Evidence of method use | High (grading) | Acceptance of portfolio | - |
+| Other people in the shop's data (guests booked by someone else) | Privacy of name and phone | None | None: they cannot see or delete their data | Personal data exposed |
 
 `TODO(you)`: adjust influence/exposure to your real context; add anyone I missed.
 
@@ -48,5 +58,6 @@ Customer change/cancel is allowed until 2 h before the appointment (`CUSTOMER_CU
 | Item | Status |
 |---|---|
 | Overlap prevented in the tested race (2 threads, PostgreSQL 16) | observed |
-| Behaviour with Docker Compose end to end | **unknown until you run it** |
+| Booking and schedule edit at the same time | observed: was broken, fixed |
+| Compose files, deployment and recovery scripts | start, tests and restore observed on GitHub Actions with the real images; deployment and fallback only in a sandbox |
 | Behaviour under real customer load | unknown |

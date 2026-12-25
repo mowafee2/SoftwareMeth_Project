@@ -1,2 +1,8 @@
-# Waivers only: one per line, each with a reason and a review date. Empty = no waivers.
+# Waivers only: one per line, each with a reason and a review date. 
 # Example:  CVE-0000-00000  # reason: not reachable (no network exposure of X); review by 2027-01-31
+
+# busybox "wget" heap overflow when resuming an FTP download. Our own images are patched (apk upgrade).
+# What is left is the official postgres:16-alpine image, which we do not build. Nothing there calls wget: its
+# health check uses pg_isready. Remove this line when a newer postgres image has busybox 1.38.0-r12 or later.
+# Review by 2027-01-31.
+CVE-2026-124747

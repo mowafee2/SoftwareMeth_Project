@@ -1,5 +1,7 @@
 > **Course edition note:** the Kubernetes/EKS/Terraform folders this README mentions belong to our graduation project and are not in this repository. These monitoring files are kept for later lectures and are not part of the local Compose run.
 
+> **Local Compose:** the version you can run today is `local/`, started by `app/compose.monitoring.yaml`.
+
 # Monitoring: Prometheus + Grafana (plain YAML, namespace `monitoring`)
 
 This folder sits at the top of the repo, next to `app/`, `k8s-eks/` and `terraform/`. Run the commands below from the repo root. `@k` is your kubeconfig argument, as in `k8s-eks/README.md`.
