@@ -6,7 +6,7 @@ Find every place with `grep -rn "TODO(" portfolio`.
 - [x] Docker from a clean clone
 - [ ] The fallback exercise of `runbook.md` on your machine, then its practice record
 - [x] `main` is protected
-- [ ] Screenshot of the approval setting in `evidence/`
+- [x] Screenshot of the approval setting
 - [ ] Read each `specs/` file and its code, then tick Review in the four `openspec/changes/*/tasks.md`; after that archive them
 - [ ] Review Zyad's pull requests with a comment
 
