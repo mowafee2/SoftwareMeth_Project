@@ -1,0 +1,230 @@
+# CI/CD for the course edition: test -> build once -> scan -> run the SAME images -> smoke -> manual release gate.
+# Not yet run on GitHub (written and checked locally only). First push = first real evidence;
+# save the run link and downloaded artifacts in portfolio/evidence/.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      inject_mutation:
+        description: 'Gate demo ONLY: break the double-booking protection inside this run so the gate must fail'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  COMPOSE_PROJECT_NAME: ehgez
+  TRIVY_IMAGE: aquasec/trivy:0.57.1   # pinned; bump deliberately and record why
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:   # CI-only throwaway values for a database that lives for this job
+          POSTGRES_USER: booking
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+          POSTGRES_DB: booking
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U booking" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: booking
+      DB_PASSWORD: ci-only-not-a-secret
+      REQUIRE_POSTGRES: '1'     # a skipped concurrency test FAILS the run instead of passing silently
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Demo only - inject mutation
+        if: ${{ inputs.inject_mutation }}
+        run: |
+          python3 - <<'PY'
+          p='app/booking-api/booking/domain.py'; s=open(p,encoding='utf-8').read()
+          old="Occupancy(minute=m,booking=booking)"; assert old in s
+          open(p,'w',encoding='utf-8').write(s.replace(old,"Occupancy(minute=m+timedelta(microseconds=__import__('random').randint(1,999999)),booking=booking)"))
+          PY
+      - name: Install pinned dependencies
+        run: |
+          pip install -r app/booking-api/requirements.lock
+          pip install -r app/identity-api/requirements.lock
+          pip install -r app/web/requirements.lock
+          pip freeze > pip-freeze.txt
+      - name: booking-api tests (PostgreSQL, incl. concurrency)
+        working-directory: app/booking-api
+        run: set -o pipefail; python manage.py test -v 2 2>&1 | tee ../../test-booking.log
+      - name: identity-api tests
+        working-directory: app/identity-api
+        env:
+          DB_ENGINE: sqlite
+        run: set -o pipefail; python manage.py test -v 2 2>&1 | tee ../../test-identity.log
+      - name: web tests
+        working-directory: app/web
+        run: set -o pipefail; python manage.py test -v 2 2>&1 | tee ../../test-web.log
+      - name: Mutation check (test must fail on broken code)
+        if: ${{ !inputs.inject_mutation }}
+        working-directory: app
+        run: set -o pipefail; ./scripts/mutation-check.sh 2>&1 | tee ../mutation-check.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-evidence
+          path: |
+            test-*.log
+            mutation-check.log
+            pip-freeze.txt
+
+  build-scan-smoke:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create .env with throwaway CI passwords
+        working-directory: app
+        run: |
+          cp .env.example .env
+          for v in POSTGRES_PASSWORD BOOKING_DB_PASSWORD IDENTITY_DB_PASSWORD; do
+            sed -i "s|^$v=.*|$v=$(openssl rand -hex 16)|" .env
+          done
+      - name: Pull third-party image and build ours once
+        working-directory: app
+        run: |
+          set -o pipefail
+          # db uses a registry image: pull it explicitly so it is local before it is recorded and scanned
+          { docker compose pull db && docker compose build; } 2>&1 | tee ../build.log
+      - name: Record artifact identity
+        working-directory: app
+        run: |
+          {
+            echo "git_sha=$GITHUB_SHA"
+            echo "run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "build_command=docker compose build"
+            echo "expected_built_images=$(grep -c '^    build:' compose.yaml)"
+            echo "docker=$(docker --version)"
+            echo "compose=$(docker compose version --short)"
+            sha256sum booking-api/requirements.lock identity-api/requirements.lock web/requirements.lock
+            for img in $(docker compose config --images | sort -u); do
+              id=$(docker image inspect --format '{{.Id}}' "$img" 2>/dev/null || echo unknown)
+              dg=$(docker image inspect --format '{{index .RepoDigests 0}}' "$img" 2>/dev/null || echo none)
+              echo "image=$img id=$id repo_digest=$dg"
+            done
+          } | tee ../artifact-identity.txt
+      - name: Trivy scan (quality gate - fails on fixable HIGH/CRITICAL)
+        working-directory: app
+        run: |
+          # Policy (see portfolio/checkpoint-e.md): block HIGH and CRITICAL findings that have a fix available.
+          # NOTE: --ignore-unfixed HIDES unfixed findings from this gate entirely. They are listed only by the
+          # separate report-only step below. Waivers go in .trivyignore WITH a reason and review date.
+          set -o pipefail
+          for img in $(docker compose config --images | sort -u); do
+            echo "=== scanning $img ==="
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$GITHUB_WORKSPACE:/repo" "$TRIVY_IMAGE" image \
+              --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+              --ignorefile /repo/.trivyignore "$img" 2>&1 | tee -a ../trivy.log
+          done
+      - name: Trivy report (informational, never blocks) - includes UNFIXED HIGH/CRITICAL
+        if: always()
+        continue-on-error: true
+        working-directory: app
+        run: |
+          for img in $(docker compose config --images | sort -u); do
+            echo "=== report $img ==="
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image \
+              --severity HIGH,CRITICAL --exit-code 0 "$img" 2>&1 | tee -a ../trivy-report-all.log
+          done
+      - name: Run the SAME images (no rebuild)
+        working-directory: app
+        run: docker compose up -d --no-build
+      - name: Wait for the system to answer
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8000/api/booking/services/ >/dev/null && exit 0
+            sleep 2
+          done
+          echo "system did not become ready in 120s"; exit 1
+      - name: Smoke - gateway Host/CSRF
+        run: ./app/scripts/smoke-gateway.sh http://127.0.0.1:8000
+      - name: Smoke - end-to-end booking (book, conflict, lookup, cancel)
+        run: python3 app/scripts/smoke-booking.py http://127.0.0.1:8000
+      - name: Save the exact tested images (build once, promote the same artifact)
+        working-directory: app
+        run: |
+          IMGS=$(docker compose config --images | sort -u | grep '^ehgez-' || true)
+          want=$(grep -c '^    build:' compose.yaml)
+          got=$(printf '%s\n' "$IMGS" | grep -c . || true)
+          echo "project images to save ($got of $want expected): $IMGS"
+          if [ "$want" -lt 1 ] || [ "$got" -ne "$want" ]; then
+            echo "ERROR: expected $want project images named ehgez-*, found $got (image naming assumption wrong?)"; exit 1
+          fi
+          # shellcheck disable=SC2086
+          docker save $IMGS | gzip > ../images.tar.gz
+          ls -lh ../images.tar.gz
+      - name: Collect logs
+        if: always()
+        working-directory: app
+        run: docker compose logs --no-color > ../compose.log 2>&1 || true
+      - name: Tear down
+        if: always()
+        working-directory: app
+        run: docker compose down -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-scan-smoke-evidence
+          path: |
+            build.log
+            trivy.log
+            trivy-report-all.log
+            artifact-identity.txt
+            compose.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-images
+          path: images.tar.gz
+          retention-days: 14   # short-lived on purpose: this is a course project, not a registry
+
+  # Continuous DELIVERY, not deployment: a human approves before anything is "released".
+  # Configure in GitHub: repo Settings > Environments > "release" > Required reviewers.
+  release-gate:
+    needs: build-scan-smoke
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-images
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-scan-smoke-evidence
+      - name: Verify the promoted images are the ones that were tested
+        run: |
+          want=$(grep '^expected_built_images=' artifact-identity.txt | cut -d= -f2)
+          case "$want" in ''|*[!0-9]*|0) echo "ERROR: expected_built_images missing or zero in artifact-identity.txt"; exit 1;; esac
+          gunzip -c images.tar.gz | docker load
+          fail=0; checked=0
+          for img in $(grep -o '^image=ehgez-[^ ]*' artifact-identity.txt | cut -d= -f2); do
+            id_want=$(grep "^image=$img " artifact-identity.txt | sed 's/.* id=\([^ ]*\) .*/\1/')
+            id_got=$(docker image inspect --format '{{.Id}}' "$img" 2>/dev/null || echo missing)
+            if [ "$id_want" = "$id_got" ] && [ "$id_got" != unknown ] && [ "$id_got" != missing ]; then
+              echo "same image: $img $id_got"; checked=$((checked+1))
+            else
+              echo "MISMATCH $img want=$id_want got=$id_got"; fail=1
+            fi
+          done
+          if [ "$checked" -ne "$want" ]; then echo "ERROR: verified $checked images, expected $want"; fail=1; fi
+          exit $fail
+      - run: |
+          echo "Release candidate $GITHUB_SHA approved by a reviewer after tests, scan and smoke passed." | tee release-record.txt
+          echo "Rollback = redeploy the previous approved commit (check DB migration compatibility first)." | tee -a release-record.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-record
+          path: release-record.txt

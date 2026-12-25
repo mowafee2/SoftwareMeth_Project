@@ -1,0 +1,15 @@
+# mutation-check.sh v2 (precondition + exact-assertion check), 2026-11-28T12:08:47Z
+## DB up (expected: rc=0 DETECTED)
+== 1/2 precondition: unmodified code must pass ==
+ok: passes on unmodified code
+== 2/2 mutant: overlap protection deliberately broken ==
+======================================================================
+FAIL: test_two_parallel_requests_only_one_wins (booking.tests.ConcurrencyTests.test_two_parallel_requests_only_one_wins)
+AssertionError: Lists differ: ['ok', 'ok'] != ['ok', 'rejected']
+FAILED (failures=1)
+MUTATION DETECTED: the double-booking assertion failed (both requests succeeded), as intended
+rc=0
+## DB unreachable (expected: rc=2 INCONCLUSIVE, never 'detected')
+== 1/2 precondition: unmodified code must pass ==
+INCONCLUSIVE: the test fails even WITHOUT the mutation (environment or real bug). Fix that first.
+rc=2

@@ -1,0 +1,87 @@
+# Baseline test run (unchanged zip), 2026-11-28T11:57:54Z
+# python Python 3.12.3 django 5.2.19 postgres 16 (apt, local)
+## booking-api (PostgreSQL)
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying booking.0001_initial... OK
+  Applying booking.0002_weeklyhours... OK
+System check identified no issues (0 silenced).
+test_duplicate_person_same_day_rejected_over_api (booking.tests.ApiTests.test_duplicate_person_same_day_rejected_over_api) ... ok
+test_guest_booking_flow_over_api (booking.tests.ApiTests.test_guest_booking_flow_over_api) ... ok
+test_guest_change_and_cancel_with_cutoff (booking.tests.ApiTests.test_guest_change_and_cancel_with_cutoff) ... ok
+test_lookup_requires_code_and_phone_and_is_limited (booking.tests.ApiTests.test_lookup_requires_code_and_phone_and_is_limited) ... ok
+test_owner_endpoints_require_verified_token (booking.tests.ApiTests.test_owner_endpoints_require_verified_token) ... ok
+test_owner_hours_and_block_flow_over_api (booking.tests.ApiTests.test_owner_hours_and_block_flow_over_api) ... ok
+test_owner_manual_booking_and_status_over_api (booking.tests.ApiTests.test_owner_manual_booking_and_status_over_api) ... ok
+test_owner_schedule_conflict_rejected_over_api (booking.tests.ApiTests.test_owner_schedule_conflict_rejected_over_api) ... ok
+test_public_lists_hide_inactive_and_expose_hours (booking.tests.ApiTests.test_public_lists_hide_inactive_and_expose_hours) ... ok
+test_adjacent_allowed (booking.tests.BookingTests.test_adjacent_allowed) ... ok
+test_atomic_failed_move_preserves_old_reservation (booking.tests.BookingTests.test_atomic_failed_move_preserves_old_reservation) ... ok
+test_block_conflict_and_release (booking.tests.BookingTests.test_block_conflict_and_release) ... ok
+test_booking_persists_with_minute_database_claims (booking.tests.BookingTests.test_booking_persists_with_minute_database_claims) ... ok
+test_cancel_releases_slot (booking.tests.BookingTests.test_cancel_releases_slot) ... ok
+test_cancelled_booking_frees_the_day (booking.tests.BookingTests.test_cancelled_booking_frees_the_day) ... ok
+test_change_cutoff (booking.tests.BookingTests.test_change_cutoff) ... ok
+test_completed_and_no_show_cannot_be_future (booking.tests.BookingTests.test_completed_and_no_show_cannot_be_future) ... ok
+test_day_off_and_missing_day_rejected (booking.tests.BookingTests.test_day_off_and_missing_day_rejected) ... ok
+test_disabled_service_prevents_new_booking (booking.tests.BookingTests.test_disabled_service_prevents_new_booking) ... ok
+test_duplicate_match_normalizes_name_and_phone (booking.tests.BookingTests.test_duplicate_match_normalizes_name_and_phone) ... ok
+test_duration_end_boundary_and_grid (booking.tests.BookingTests.test_duration_end_boundary_and_grid) ... ok
+test_edit_onto_day_with_own_other_booking_rejected (booking.tests.BookingTests.test_edit_onto_day_with_own_other_booking_rejected) ... ok
+test_edit_same_day_excludes_itself (booking.tests.BookingTests.test_edit_same_day_excludes_itself) ... ok
+test_exact_cutoff_allowed (booking.tests.BookingTests.test_exact_cutoff_allowed) ... ok
+test_hours_conflict_rejects_without_cancelling (booking.tests.BookingTests.test_hours_conflict_rejects_without_cancelling) ... ok
+test_move_preserves_price_duration_snapshot (booking.tests.BookingTests.test_move_preserves_price_duration_snapshot) ... ok
+test_no_show_and_completed_still_count (booking.tests.BookingTests.test_no_show_and_completed_still_count) ... ok
+test_overlap_rejected_even_different_duration (booking.tests.BookingTests.test_overlap_rejected_even_different_duration) ... ok
+test_owner_hours_immediately_drive_availability (booking.tests.BookingTests.test_owner_hours_immediately_drive_availability) ... ok
+test_owner_manual_booking_also_blocked (booking.tests.BookingTests.test_owner_manual_booking_also_blocked) ... ok
+test_phone_validation_and_normalization (booking.tests.BookingTests.test_phone_validation_and_normalization) ... ok
+test_same_person_other_day_allowed (booking.tests.BookingTests.test_same_person_other_day_allowed) ... ok
+test_second_booking_same_name_same_day_rejected (booking.tests.BookingTests.test_second_booking_same_name_same_day_rejected) ... ok
+test_second_booking_same_phone_same_day_rejected (booking.tests.BookingTests.test_second_booking_same_phone_same_day_rejected) ... ok
+test_unique_constraint_enforced_without_domain (booking.tests.BookingTests.test_unique_constraint_enforced_without_domain) ... ok
+test_window_fixed_two_days (booking.tests.BookingTests.test_window_fixed_two_days) ... ok
+test_owner_weekly_requires_token (booking.tests.WeeklyApiTests.test_owner_weekly_requires_token) ... ok
+test_owner_weekly_roundtrip_over_api (booking.tests.WeeklyApiTests.test_owner_weekly_roundtrip_over_api) ... ok
+test_block_on_weekly_day_snapshots_template (booking.tests.WeeklyHoursTests.test_block_on_weekly_day_snapshots_template) ... ok
+test_dated_override_beats_weekly (booking.tests.WeeklyHoursTests.test_dated_override_beats_weekly) ... ok
+test_seed_creates_weekly_only_on_fresh_install (booking.tests.WeeklyHoursTests.test_seed_creates_weekly_only_on_fresh_install) ... Fictional services and hours ready. No account was created.
+ok
+test_seed_preserves_existing_data_and_skips_weekly (booking.tests.WeeklyHoursTests.test_seed_preserves_existing_data_and_skips_weekly) ... Fictional services and hours ready. No account was created.
+ok
+test_weekly_closed_weekday_not_bookable (booking.tests.WeeklyHoursTests.test_weekly_closed_weekday_not_bookable) ... ok
+test_weekly_save_ignores_dates_with_dated_overrides (booking.tests.WeeklyHoursTests.test_weekly_save_ignores_dates_with_dated_overrides) ... ok
+test_weekly_save_refused_when_cutting_existing_booking (booking.tests.WeeklyHoursTests.test_weekly_save_refused_when_cutting_existing_booking) ... ok
+test_weekly_template_drives_availability (booking.tests.WeeklyHoursTests.test_weekly_template_drives_availability) ... ok
+test_parallel_same_person_only_one_wins (booking.tests.ConcurrencyTests.test_parallel_same_person_only_one_wins) ... ok
+test_two_parallel_requests_only_one_wins (booking.tests.ConcurrencyTests.test_two_parallel_requests_only_one_wins) ... ok
+test_two_workers_report_one_consistent_total (config.test_metrics.MultiWorkerMetricsTest.test_two_workers_report_one_consistent_total) ... ok
+
+----------------------------------------------------------------------
+Ran 49 tests in 2.309s
+
+OK
+Destroying test database for alias 'default' ('test_booking')...
+## identity-api (sqlite)
+........
+----------------------------------------------------------------------
+Ran 8 tests in 13.048s
+
+OK
+Destroying test database for alias 'default'...
+## web
+.........................
+----------------------------------------------------------------------
+Ran 26 tests in 1.312s
+
+OK
+Destroying test database for alias 'default'...

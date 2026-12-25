@@ -1,0 +1,18 @@
+# Mutation check: unique-minute protection deliberately broken in a scratch copy (NOT in the repo)
+## OLD test (baseline commit) against the mutant
+Ran 1 test in 0.088s
+OK
+## NEW test against the mutant
+FAIL: test_two_parallel_requests_only_one_wins (booking.tests.ConcurrencyTests.test_two_parallel_requests_only_one_wins)
+  File "/tmp/mut/booking/tests.py", line 421, in test_two_parallel_requests_only_one_wins
+    self.assertEqual(outcomes, ['ok', 'rejected'], results)
+AssertionError: Lists differ: ['ok', 'ok'] != ['ok', 'rejected']
+'ok'
+'rejected'
+- ['ok', 'ok']
++ ['ok', 'rejected'] : [('ok', 2), ('ok', 1)]
+Ran 1 test in 0.102s
+FAILED (failures=1)
+## NEW control test against the mutant (different slots, should still pass)
+Ran 1 test in 0.098s
+OK

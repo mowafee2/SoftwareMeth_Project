@@ -1,0 +1,13 @@
+# Resolved 2026-11-28 on Python 3.12.3 from requirements.txt; tests passed on these versions.
+# Regenerate: pip install -r requirements.txt && pip freeze > requirements.lock
+asgiref==3.13.0
+Django==5.2.19
+django-prometheus==2.5.0
+djangorestframework==3.18.3
+gunicorn==23.0.0
+packaging==26.4
+prometheus_client==0.26.0
+psycopg==3.3.9
+psycopg-binary==3.3.9
+sqlparse==0.6.1
+typing_extensions==4.16.0

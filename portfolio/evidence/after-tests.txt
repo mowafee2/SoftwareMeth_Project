@@ -1,0 +1,17 @@
+# After-change test run, 2026-11-28T12:02:27Z  (python 3.12.3, Django 5.2.19, PostgreSQL 16 local, REQUIRE_POSTGRES=1)
+## booking-api full suite
+test_control_parallel_different_slots_both_succeed (booking.tests.ConcurrencyTests.test_control_parallel_different_slots_both_succeed)
+test_parallel_overlapping_but_not_identical_slots_only_one_wins (booking.tests.ConcurrencyTests.test_parallel_overlapping_but_not_identical_slots_only_one_wins)
+test_parallel_same_person_different_slots_only_one_wins (booking.tests.ConcurrencyTests.test_parallel_same_person_different_slots_only_one_wins) ... ok
+test_parallel_same_person_same_slot_only_one_wins (booking.tests.ConcurrencyTests.test_parallel_same_person_same_slot_only_one_wins)
+test_two_parallel_requests_only_one_wins (booking.tests.ConcurrencyTests.test_two_parallel_requests_only_one_wins)
+Ran 52 tests in 2.775s
+OK
+## ConcurrencyTests x20 (flakiness check)
+     20 OK
+## identity-api
+Ran 8 tests in 11.603s
+OK
+## web
+Ran 26 tests in 1.486s
+OK

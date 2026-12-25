@@ -1,0 +1,2 @@
+# Waivers only: one per line, each with a reason and a review date. Empty = no waivers.
+# Example:  CVE-0000-00000  # reason: not reachable (no network exposure of X); review by 2027-01-31
