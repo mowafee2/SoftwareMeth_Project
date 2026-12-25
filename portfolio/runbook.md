@@ -93,4 +93,4 @@ Practise a failed release at any time: `sh app/scripts/fallback-exercise.sh`. It
 | 2026-12-25 | release with green health in which nobody can book: automatic fallback | worked: `evidence/release-and-recovery-standin-2026-12-25.txt` |
 | 2026-12-25 | broken release that changed the database: pause, fall-forward, later fallback by hand | worked, same file |
 | 2026-12-25 | backup and restore drill by Mohamed on his computer | worked, 7 seconds: `evidence/compose-clean-run.txt` |
-| `TODO(Mohamed)` | fallback on his computer | |
+| 2026-12-25 | release in which nobody can book, by Mohamed on his computer | refused; the good release was running again: `evidence/fallback-on-our-computer.txt` |

@@ -2,7 +2,7 @@
 
 | Member | Student ID | GitHub account | Contribution |
 |---|---|---|---|
-| Mohamed Trabeya | not published here | [mowafee2](https://github.com/mowafee2) | Brought in the graduation project. Set up the GitHub repository and the approval rule, took the review decisions in `checkpoint-c.md`, merged pull request 1, approved the first release. Ran the system, backup and restore on his computer, and protected `main`. Talked to the barber and wrote down his answers |
+| Mohamed Trabeya | not published here | [mowafee2](https://github.com/mowafee2) | Brought in the graduation project. Set up the GitHub repository and the approval rule, took the review decisions in `checkpoint-c.md`, merged pull request 1, approved the first release. Ran the system, backup, restore and the fallback exercise on his computer, and protected `main`. Talked to the barber and wrote down his answers |
 | Zyad Nabil | not published here | [zeyadyassienx](https://github.com/zeyadyassienx) | Talked to the barber. `TODO(Zyad)`: the concrete things you did |
 
 The repository is public, so the student IDs are given to the instructor directly.

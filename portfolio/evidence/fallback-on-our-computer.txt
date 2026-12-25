@@ -1,0 +1,27 @@
+# Fallback exercise on Mohamed's computer (Windows), 25 Dec 2026, with the real base images.
+# Command: sh app/scripts/fallback-exercise.sh. Main lines of the output, as pasted by Mohamed.
+# "FAIL" in part 3 is expected: the release was broken on purpose and had to be refused.
+
+== 1. Build and deploy a good release
+deploy: candidate: RELEASE_SHA=exercise-good
+BACKUP OK: app/backups/20261225T223121Z
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+SMOKE-READ OK
+SMOKE-BOOKING OK: book -> conflict -> lookup -> cancel behaved as specified
+deploy: OK: the release is live
+== 2. Make a release with green health checks in which every booking fails
+== 3. Deploy it. This must fail and return to the good release
+deploy: candidate: RELEASE_SHA=exercise-broken
+BACKUP OK: app/backups/20261225T223207Z
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+SMOKE-READ OK
+SMOKE-BOOKING FAIL: the guest did not reach the confirmation page with a booking code
+deploy: the candidate failed its checks; starting the previous release again
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+SMOKE-READ OK
+SMOKE-BOOKING OK: book -> conflict -> lookup -> cancel behaved as specified
+DEPLOY FAIL: the candidate failed its checks; the previous release is running again
+== History
+2026-12-25T22:32:02Z deployed RELEASE_SHA=exercise-good
+2026-12-25T22:32:20Z FAILED RELEASE_SHA=exercise-broken
+EXERCISE OK: the broken release was refused and the good one is running again

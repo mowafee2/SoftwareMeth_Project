@@ -40,7 +40,7 @@ Every test with its expected result, and what is not tested: `portfolio/test-cas
 | Compose, deployment, fallback, pause, fall-forward, restore, alerts | worked in a sandbox with **stand-in base images** |
 | Tests, build with the real images, Trivy, smoke tests, restore drill on GitHub Actions | passed, 25 Dec 2026: `portfolio/evidence/github-first-green-run.txt` |
 | Release and deployment on GitHub, after approval | passed as a rehearsal, 25 Dec 2026: `portfolio/evidence/github-first-release-and-deployment.txt` |
-| Start, smoke tests, backup and restore on Mohamed's computer (Windows) | passed, 25 Dec 2026: `portfolio/evidence/compose-clean-run.txt` |
+| Start, smoke tests, backup, restore and fallback on Mohamed's computer (Windows) | passed, 25 Dec 2026: `portfolio/evidence/compose-clean-run.txt`, `fallback-on-our-computer.txt` |
 
 ## Layout
 `app/` services + compose, `.github/workflows/ci.yml`, `openspec/` change spec, `portfolio/` checkpoints A-E and evidence,

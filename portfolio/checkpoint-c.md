@@ -42,7 +42,7 @@ Where the expected results come from: the specs in `openspec/`, not the code und
 | `reject-malformed-input` | Mohamed | Accepted. Refusing is right, but the message should say exactly what is wrong. Not changed now |
 | `close-schedule-edit-race` | Mohamed; Zyad: `TODO(Zyad)` | Accepted as it is, with a different preference: allow the owner to change the hours after a warning, because he knows his shop and may have an emergency. Not changed now, see `decisions.md`, D5 |
 | `measure-booking-journeys` | Mohamed; Zyad: `TODO(Zyad)` | Accepted. 99% is the right target: every failure is worth a look |
-| pipeline, monitoring, backup | Mohamed | Accepted: merged after green checks, and the first release was approved by hand. Backup and restore also worked on his computer; the fallback was not tried there yet |
+| pipeline, monitoring, backup | Mohamed | Accepted: merged after green checks, and the first release was approved by hand. Backup, restore and fallback also worked on his computer (`evidence/fallback-on-our-computer.txt`) |
 
 Questions to start a review: Is the 400 for a phone in other digits right for our customers? Is waiting for the weekly lock acceptable? Would you approve a deployment that ends in an automatic rollback?
 

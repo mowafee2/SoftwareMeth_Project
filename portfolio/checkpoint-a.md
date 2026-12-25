@@ -61,5 +61,5 @@ The barber has the highest influence in practice: if writing on paper stays easi
 |---|---|
 | Overlap prevented in the tested race (2 threads, PostgreSQL 16) | observed |
 | Booking and schedule edit at the same time | observed: was broken, fixed |
-| Compose files, deployment and recovery scripts | start, tests and restore observed on GitHub Actions with the real images; deployment observed on GitHub as a rehearsal; fallback only in a sandbox |
+| Compose files, deployment and recovery scripts | start, tests and restore observed on GitHub Actions with the real images; deployment observed on GitHub as a rehearsal; fallback observed on our own computer |
 | Behaviour under real customer load | unknown |

@@ -92,9 +92,9 @@ Rule for migrations: a release may add (with a default) but not rename or remove
 | Question | Demonstrated | Missing | Remaining risk and owner |
 |---|---|---|---|
 | **Reproduce:** exact inputs and artifact? | locked packages, images by digest, real images built and started on GitHub and on Mohamed's computer | a second computer | base images are moving tags, accepted. Mohamed |
-| **Integrate:** did a check change a release action? | the mutation turns the test red; Trivy stopped a real build on GitHub; a broken release was refused by `deploy.sh` | a refused merge was not demonstrated | a fallback was seen only in a sandbox, not on GitHub |
+| **Integrate:** did a check change a release action? | the mutation turns the test red; Trivy stopped a real build on GitHub; a broken release was refused by `deploy.sh` | a refused merge was not demonstrated | a fallback was seen on our computer and in a sandbox, not on GitHub |
 | **Release:** are exposure, signal and owner explicit? | strategy, SLI, alerts tested on the running system | real guests; the SLO is not agreed with a shop owner | a sample of one journey does not represent every guest |
-| **Recover:** is the route verified? | fallback, pause, fall-forward, restore: six scenarios | fallback practised by us (restore: done); loss of the machine | backups are on the same machine |
+| **Recover:** is the route verified? | fallback, pause, fall-forward, restore: six scenarios | pause and fall-forward practised by us; loss of the machine | backups are on the same machine |
 | **Bound:** what is not proven? | gaps in `test-cases.md` and `security.md` | load, real browsers, clock change | test gaps: accepted by Mohamed for a course project, not for real use. Security risks: Zyad, `security.md` |
 
 Evidence: `evidence/release-and-recovery-standin-2026-12-25.txt`, `evidence/compose-and-deploy-standin-2026-12-25.txt`.
@@ -102,4 +102,4 @@ Evidence: `evidence/release-and-recovery-standin-2026-12-25.txt`, `evidence/comp
 ## Demonstrations to do on GitHub
 1. **Green:** done, `evidence/github-first-green-run.txt`. A real stop by a gate: `evidence/github-trivy-gate-stopped-build.txt`.
 2. **Red:** Actions > ci > Run workflow > tick `inject_mutation`. Expected: `test` fails, nothing is built or released. Save the link.
-3. **Recovery** on your machine: deploy a release, then one that you broke on purpose, and save the output.
+3. **Recovery:** done on Mohamed's computer, `evidence/fallback-on-our-computer.txt`. Repeat with `sh app/scripts/fallback-exercise.sh`.
