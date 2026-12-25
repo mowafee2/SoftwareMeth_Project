@@ -38,10 +38,10 @@ Where the expected results come from: the specs in `openspec/`, not the code und
 ### Review record
 | Pull request / change | Reviewed by | Accepted, changed or rejected, and why |
 |---|---|---|
-| `strengthen-double-booking-test` | `TODO(you)` | |
-| `reject-malformed-input` | `TODO(you)` | |
-| `close-schedule-edit-race` | `TODO(you)` | |
-| `measure-booking-journeys` | `TODO(you)` | |
+| `strengthen-double-booking-test` | Mohamed | Accepted. Two different customers is the right test. Open wish: race more than two at the same time (listed as a gap in `test-cases.md`) |
+| `reject-malformed-input` | Mohamed | Accepted. Refusing is right, but the message should say exactly what is wrong. Not changed now |
+| `close-schedule-edit-race` | Mohamed; Zyad: `TODO(you)` | Accepted as it is, with a different preference: allow the owner to change the hours after a warning, because he knows his shop and may have an emergency. Not changed now, see `decisions.md`, D5 |
+| `measure-booking-journeys` | Mohamed; Zyad: `TODO(you)` | Accepted. 99% is the right target: every failure is worth a look |
 | pipeline, monitoring, backup | `TODO(you)` | |
 
 Questions to start a review: Is the 400 for a phone in other digits right for our customers? Is waiting for the weekly lock acceptable? Would you approve a deployment that ends in an automatic rollback?

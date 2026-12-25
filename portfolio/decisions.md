@@ -36,7 +36,8 @@ One short record for each decision that is hard to undo or that someone would qu
 - **Status:** made in the graduation project, completed on 25 Dec 2026 for simultaneous requests
 - **Options:** cancel the bookings automatically / refuse and let the owner decide
 - **Chosen:** refuse. A guest never loses an appointment without a person deciding it.
-- **Review when:** owners say they cannot close quickly in an emergency.
+- **Different view in the team:** Mohamed would allow the change after a warning, because the owner knows his shop. We keep the refusal for this version.
+- **Review when:** owners say they cannot close quickly in an emergency. Next step then: a warning with the list of affected bookings, and the owner confirms.
 
 ## D6. Replace all at once, checked by a guest journey
 - **Status:** made, 25 Dec 2026

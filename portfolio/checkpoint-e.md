@@ -67,7 +67,7 @@ Full description with diagram, triggers and jobs: `ci-cd-workflow.md`.
 | Good outcome | the guest sees a booking code, **or** a clear refusal (slot taken, one booking per day) |
 | Bad outcome | no usable answer: service down, too slow, or an error. A stored booking without a visible code is also bad |
 | **SLI** | good journeys / eligible journeys, metric `booking_journeys_total` |
-| **SLO (proposed)** | at least 99% good over 7 days. `TODO(you)`: agree or change; one failure among 50 attempts already breaks it |
+| **SLO** | at least 99% good over 7 days. Agreed by Mohamed; not yet discussed with a shop owner. One failure among 50 attempts already breaks it |
 | After a release | window 30 minutes, threshold one failed journey, action: pause and decide |
 | Owner | `TODO(you)`: one name who may pause and who verifies |
 

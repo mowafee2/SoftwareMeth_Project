@@ -7,6 +7,8 @@ Never paste secrets or real customer data into AI tools.
 | 2026-12-25 | Compare the project with the lectures up to L23 and complete what is missing | Found and fixed: crashes on malformed input, a race between booking and schedule edit, a vulnerable Django version, shell scripts that a Windows checkout would break, a secret-key file that a local build could copy into the image. Added: security tests and logs, monitoring, backup and restore, deployment with rollback, documents for checkpoint E and L23 | `TODO(you)` | Specs in `openspec/`; new tests failed on the old code first |
 | 2026-12-25 | Compare with L19, L20 and the course's GitHub Actions example | Found: a release in which nobody can book passed the deployment checks; the old version started automatically even after a database change; the smoke test used up owner login attempts. Fixed all three; added the SLI/SLO, release strategy, decision table and `ci-cd-workflow.md` | `TODO(you)` | Lecture slides; six scenarios on the running system |
 
+The review decisions in `checkpoint-c.md` were chosen by us from options that the assistant explained; the assistant wrote them down in English.
+
 ## Known weakness of this AI use
 L23 says that AI should not write both the code and the basis for judging it. On 25 Dec it wrote the code, the tests **and** the specs.
 What reduces the risk: the tests were run on the old code and failed there, and the mutation check breaks the code on purpose.
