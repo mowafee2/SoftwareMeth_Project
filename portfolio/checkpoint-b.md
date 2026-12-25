@@ -7,7 +7,7 @@ test design changed after a finding - see below).
 
 ## Flow (L06): Kanban, WIP limit 1
 Columns: Backlog -> In Progress -> Review/Testing -> Done. Log real timestamps in `kanban-log.md`.
-`TODO(you)`: after ~5 items compute lead time and throughput from YOUR log; do not estimate.
+The first eight items have no start time, so no lead time can be computed for them. `TODO(Zyad)`: compute it from the items that were logged from the start.
 
 ## Feedback that changed a decision (L07) - observed
 1. Reviewing the plan against the code showed the old concurrency test used identical customers (version before this repository; result in `evidence/mutation-check.txt`).
@@ -19,7 +19,7 @@ Columns: Backlog -> In Progress -> Review/Testing -> Done. Log real timestamps i
 6. L19 says a green process does not prove a successful journey. We tried it: `deploy.sh` accepted such a release. Decision: every deployment now follows one guest journey.
 7. We asked a barber (`evidence/barber-interview.md`). He confirmed the problem, but wants a warning where our website blocks him. Decision: the block stays in this version; the warning is the next candidate (`decisions.md`, D5).
 
-`TODO(you)`: add the retrospective in your own words (what you'd do differently).
+`TODO(Zyad)`: retrospective, what we would do differently.
 
 ## Specification (L08)
 Four changes in `openspec/changes/`, each with proposal, design, spec (Given/When/Then) and tasks; `openspec validate --all --strict` passes (observed):

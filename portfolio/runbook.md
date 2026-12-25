@@ -38,14 +38,14 @@ Locally, start monitoring with `docker compose -f compose.yaml -f compose.monito
 | SlowResponses | 5% of requests need more than 1 second | compare services; look for waiting database locks |
 | OwnerLoginFailures | 5 or more refused logins in 15 minutes | ask the owner; if it was not them, change the password |
 
-**Limit:** nobody is notified. Someone must open the page. `TODO(you)`: who looks, and how often?
+**Limit:** nobody is notified. Someone must open the page. `TODO(Zyad)`: who looks, and how often?
 
 ## Back up and restore
 ```sh
 sh app/scripts/backup.sh          # writes app/backups/<time>/booking.dump and identity.dump
 sh app/scripts/restore-drill.sh   # restores the newest backup into a temporary database and compares row counts
 ```
-Every deployment makes a backup first. Copy backups to a second machine; they contain customer data. `TODO(you)`: how often, and how
+Every deployment makes a backup first. Copy backups to a second machine; they contain customer data. `TODO(Zyad)`: how often, and how
 much data may be lost? A daily backup means up to one day of bookings.
 
 Real restore. It **replaces** the live data, so make a fresh backup first even if the data looks broken:
@@ -90,4 +90,4 @@ To go back later from a release that seemed fine: `sh app/scripts/deploy.sh --ro
 | 2026-12-25 | restore drill, and a real restore after deleting all bookings | worked, same file |
 | 2026-12-25 | release with green health in which nobody can book: automatic fallback | worked: `evidence/release-and-recovery-standin-2026-12-25.txt` |
 | 2026-12-25 | broken release that changed the database: pause, fall-forward, later fallback by hand | worked, same file |
-| `TODO(you)` | the same exercises on our machine | |
+| `TODO(Mohamed)` | the same exercises on our machine | |

@@ -11,7 +11,7 @@ Not ready for horizontal scaling: `web` sessions live in a container-local SQLit
 | identity-api as a separate service | arguably accidental | one owner account; split adds a network hop + token check per owner call |
 | gateway | mostly accidental for a local demo | one entry point/CSRF Host handling (it caused the 403 issue behind `smoke-gateway.sh`) |
 | Kubernetes/Terraform/Jenkins | accidental for this course scope | removed; it belongs to the graduation project, not to this repository |
-`TODO(you)`: argue your own position.
+Our position: only the booking rules with their constraints are essential. The rest is a cost we took over from the graduation project and keep on purpose, for the reason in `decisions.md`, D2.
 
 ## Responsibility / Conway (L14)
 Two developers working on everything together, so the service boundaries mirror course structure, not team boundaries. Redis was **not** added (optional in the plan); no evidence it is needed.
@@ -76,7 +76,7 @@ Gap: `POST bookings/` has no idempotency key (a client retry after a timeout may
 
 ## Trade-offs (L16): microservices vs modular monolith
 Costs of the current split (observed/derived): extra network hops and timeouts, token verification on every owner request, three deployables to build/scan. Benefit: clear data ownership and role separation. Keeping booking + schedule + occupancy in ONE service is deliberate - the overlap guarantee needs a single transaction.
-`TODO(you)`: record your position in `decisions.md`, D2.
+Our position: `decisions.md`, D2.
 
 ## Main flow: a guest books a slot
 ```mermaid

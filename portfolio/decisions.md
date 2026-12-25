@@ -1,7 +1,7 @@
 # Decision records (L16, L21)
 
 One short record for each decision that is hard to undo or that someone would question later.
-"Status: made" means the repository already works this way. **Owner of every decision: `TODO(you)`** (confirm, or change it and say why).
+"Status: made" means the repository already works this way. **Owner of every decision:** Mohamed. How they were made: `ai-usage-log.md`.
 
 ## D1. Reduce the project to a local system
 - **Status:** made, 28 Nov 2026
@@ -11,15 +11,16 @@ One short record for each decision that is hard to undo or that someone would qu
 - **Review when:** more than one shop uses it, or it must be reachable from the internet.
 
 ## D2. Keep three services instead of merging them
-- **Status:** `TODO(you)`: this is your position to take
+- **Status:** decided, 25 Dec 2026
 - **Options:** (a) keep web, booking-api and identity-api / (b) merge them into one Django application with separate modules
 - **For (a):** already works; each service has its own data and database role. **Against:** every owner request needs a second network call; three images to build, scan and patch; a new failure (identity-api down means the owner is locked out).
 - **For (b):** one process, no token check over the network, simpler deployment; fits a team of two. **Against:** a rewrite of working code, and one database role would see all data.
 - **Fact that helps:** booking, schedule and occupancy must stay together in any design, because the no-overlap guarantee is one transaction.
-- **Review when:** `TODO(you)`
+- **Chosen:** (a) for this project. The services work and are tested, and a rewrite would add risk without helping a customer. We would **not** start this way again: for one shop and two developers, one application with separate modules (b) is enough, and the split mostly costs extra calls, images and failure cases.
+- **Review when:** `identity-api` causes an outage, or a bigger change touches all three services at once.
 
 ## D3. A person approves every release
-- **Status:** made in the workflow; active only after the approval is configured in GitHub
+- **Status:** made in the workflow; approval active since the first release, 25 Dec 2026
 - **Options:** deploy every green build / wait for approval
 - **Chosen:** approval, then everything after it is automatic, including the return to the previous version.
 - **Why:** an unnoticed error costs real appointments, and releases are rare, so waiting costs little.
@@ -54,11 +55,11 @@ One short record for each decision that is hard to undo or that someone would qu
 - **Review when:** pauses happen for harmless migrations.
 
 ## Estimate for the remaining work (L21)
-Give best, normal and worst in hours **before** you start, then write the real time next to it.
+The finished tasks were not estimated before they started, so no estimate is added afterwards. For the open ones, in hours:
 
 | Task | Best | Normal | Worst | Real |
 |---|---|---|---|---|
-| Run with Docker from a clean clone | `TODO(you)` | | | |
-| First green run on GitHub (hidden work: image scan findings, permissions) | `TODO(you)` | | | |
-| Review the four OpenSpec changes in pull requests | `TODO(you)` | | | |
-| Fill the personal parts of the portfolio | `TODO(you)` | | | |
+| Run with Docker from a clean clone (hidden work: Windows, ports, download) | 0.5 | 1 | 3 | |
+| Manual test of the website | 0.5 | 1 | 2 | |
+| Risk review from the shop's point of view | 1 | 2 | 3 | |
+| Fallback exercise on our own machine | 1 | 2 | 5 | |

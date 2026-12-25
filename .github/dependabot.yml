@@ -9,3 +9,7 @@ updates:
   - package-ecosystem: docker
     directories: [/app/gateway, /app/web, /app/booking-api, /app/identity-api]
     schedule: {interval: monthly}
+    ignore:
+      # Tests, requirements.lock and images must move to a new Python version together, by hand.
+      - dependency-name: python
+        update-types: [version-update:semver-minor, version-update:semver-major]
