@@ -1,16 +1,17 @@
-# Portfolio - Ehgez Dorak (L01-L18)
+# Portfolio - Ehgez Dorak
 
-| File | Lectures | Status |
-|---|---|---|
-| checkpoint-a.md | L01-L04 context, claim, system & stakeholder maps | DRAFT - technical facts filled, judgments marked `TODO(you)` |
-| checkpoint-b.md | L05-L08 SDLC, flow, feedback, specification | DRAFT - flow log is empty until you track real work |
-| checkpoint-c.md | L09-L12 risks, executable evidence, review, AI use, DoD | DRAFT - evidence filled from real local runs |
-| checkpoint-d.md | L13-L16 architecture, data, contracts | DRAFT - derived from the code |
-| checkpoint-e.md | L17-L18 run contract, artifact identity, CI/CD, release | DRAFT - CI **not yet run on GitHub** |
-| evidence/ | | raw outputs; every claim in a checkpoint should point here |
-| kanban-log.md, ai-usage-log.md | L06, L11 | templates + first real entries |
+| The course asks for (L23) | File |
+|---|---|
+| Work split, each member's contribution | `general-notes.md` |
+| A: problem, users, claim, context | `checkpoint-a.md` |
+| B: SDLC choice, workflow, feedback, change | `checkpoint-b.md`, `kanban-log.md`, `../openspec/changes/` |
+| C: risks, tests, review decision, AI use | `checkpoint-c.md`, `test-cases.md`, `ai-usage-log.md` |
+| D: architecture, flows, choices, unknowns | `checkpoint-d.md`, `decisions.md` |
+| E: build, CI/CD, release, monitoring, recovery | `checkpoint-e.md`, `ci-cd-workflow.md`, `runbook.md` |
+| Security in every stage | `security.md` |
+| Proof | `evidence/` |
 
-Rules used in every file: label statements **observed** (I ran it / saw it), **proposed** (planned, not done),
-or **unknown**. The starting point is our graduation project (first commit).
-`TODO(you)` marks places where the course expects YOUR judgment or reflection - do not leave AI-written
-text there unreviewed.
+**Status: draft.** `TODO-yours.md` lists what only we can supply.
+
+Words used in every file: **observed** (it ran, and the output is in `evidence/`), **proposed** (planned, not done), **unknown**.
+`TODO(you)` marks a place for our own judgment. No such mark may be left at submission.

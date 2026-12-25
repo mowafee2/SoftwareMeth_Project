@@ -1,7 +1,7 @@
 # Checkpoint B - SDLC, flow, feedback, specification (L05-L08)
 
 ## SDLC choice (L05)
-**Incremental + Iterative (proposed):** start from the graduation project, deliver small changes (one branch/PR each), revise after feedback.
+**Incremental + Iterative:** start from the graduation project, deliver small changes (one branch/PR each), revise after feedback.
 Reason: the system already exists, so a plan-driven rewrite adds cost without evidence. Decisions stay revisable (e.g. the
 test design changed after a finding - see below).
 
@@ -13,8 +13,19 @@ Columns: Backlog -> In Progress -> Review/Testing -> Done. Log real timestamps i
 1. Reviewing the plan against the code showed the old concurrency test used identical customers (version before this repository; result in `evidence/mutation-check.txt`).
 2. Hypothesis: that test cannot detect a broken overlap guard. Check: mutation run (`evidence/mutation-check.txt`).
 3. Result: old test **passed** on broken code; new test **failed**. Decision: rewrite the test, keep the old scenario as a separately labelled case.
-`TODO(you)`: add the retrospective sentence in your own words (what you'd do differently).
+
+4. The old checkpoint A named one race as unknown. Asking "can a test answer this?" showed a real bug (`close-schedule-edit-race`). Decision: treat every line marked *unknown* as a candidate for the next item.
+5. L23 asks for delivery into production and a complete test list. Decision: the pipeline no longer stops at a release candidate, and CI checks the list.
+6. L19 says a green process does not prove a successful journey. We tried it: `deploy.sh` accepted such a release. Decision: every deployment now follows one guest journey.
+
+`TODO(you)`: add the retrospective in your own words (what you'd do differently).
 
 ## Specification (L08)
-See `openspec/changes/strengthen-double-booking-test/` (proposal, spec with Given/When/Then, tasks).
+Four changes in `openspec/changes/`, each with proposal, design, spec (Given/When/Then) and tasks; `openspec validate --all --strict` passes (observed):
+- `strengthen-double-booking-test`: the test, not the product, was too weak
+- `reject-malformed-input`: strange input crashed the public API
+- `close-schedule-edit-race`: a booking and a change of hours could both succeed
+- `measure-booking-journeys`: a release in which nobody could book passed every health check
+
+Maintenance rule (spec-anchored): whoever changes a behaviour updates its spec in the same pull request.
 Workflow used: Explore -> Specify -> Apply -> Verify -> Archive (Archive pending your review).

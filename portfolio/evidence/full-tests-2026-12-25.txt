@@ -1,0 +1,169 @@
+# Full test run. Sandbox run (see portfolio/ai-usage-log.md), 2026-12-25T16:50:47Z. Not a run on our computers or on GitHub.
+# Python 3.12.3, Django 5.2.20 (requirements.lock), PostgreSQL 16, REQUIRE_POSTGRES=1.
+
+## booking-api
+test_wrong_phone_or_code_gives_the_same_404_and_changes_nothing (booking.test_security.GuestIsolationTests.test_wrong_phone_or_code_gives_the_same_404_and_changes_nothing) ... ok
+test_closed_flag_sent_as_text_false_does_not_close_the_day (booking.test_security.MalformedInputTests.test_closed_flag_sent_as_text_false_does_not_close_the_day) ... 2026-12-25 18:50:49,470 INFO security event=owner_change method=POST path=/api/booking/owner/schedules/ status=200
+ok
+test_owner_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_owner_endpoints_refuse_unusable_input) ... 2026-12-25 18:50:49,487 INFO security event=owner_change method=POST path=/api/booking/owner/weekly/ status=400
+ok
+test_phone_accepts_arabic_digits_but_stores_only_ascii (booking.test_security.MalformedInputTests.test_phone_accepts_arabic_digits_but_stores_only_ascii) ... ok
+test_public_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_public_endpoints_refuse_unusable_input) ... ok
+test_public_reads_ignore_unusable_parameters (booking.test_security.MalformedInputTests.test_public_reads_ignore_unusable_parameters) ... ok
+test_every_owner_endpoint_denies_without_a_verified_token (booking.test_security.OwnerAccessMatrixTests.test_every_owner_endpoint_denies_without_a_verified_token) ... 2026-12-25 18:50:49,649 WARNING security event=owner_denied method=GET path=/api/booking/owner/bookings/
+ok
+test_every_owner_endpoint_fails_closed_when_identity_is_down (booking.test_security.OwnerAccessMatrixTests.test_every_owner_endpoint_fails_closed_when_identity_is_down) ... 2026-12-25 18:50:49,712 WARNING security event=owner_check_unavailable method=GET path=/api/booking/owner/bookings/
+ok
+test_every_owner_endpoint_works_with_a_verified_token (booking.test_security.OwnerAccessMatrixTests.test_every_owner_endpoint_works_with_a_verified_token) ... 2026-12-25 18:50:49,754 INFO security event=owner_change method=POST path=/api/booking/owner/bookings/ status=201
+ok
+A new owner route that nobody adds to the matrix fails here. ... ok
+test_denied_owner_request_is_logged_without_the_token (booking.test_security.SecurityLogTests.test_denied_owner_request_is_logged_without_the_token) ... ok
+test_lookup_lockout_is_logged_without_personal_data (booking.test_security.SecurityLogTests.test_lookup_lockout_is_logged_without_personal_data) ... ok
+test_owner_change_is_logged (booking.test_security.SecurityLogTests.test_owner_change_is_logged) ... ok
+test_duplicate_person_same_day_rejected_over_api (booking.tests.ApiTests.test_duplicate_person_same_day_rejected_over_api) ... ok
+test_guest_booking_flow_over_api (booking.tests.ApiTests.test_guest_booking_flow_over_api) ... ok
+test_guest_change_and_cancel_with_cutoff (booking.tests.ApiTests.test_guest_change_and_cancel_with_cutoff) ... ok
+test_lookup_requires_code_and_phone_and_is_limited (booking.tests.ApiTests.test_lookup_requires_code_and_phone_and_is_limited) ... 2026-12-25 18:50:50,131 WARNING security event=lookup_locked minutes=15
+ok
+test_owner_endpoints_require_verified_token (booking.tests.ApiTests.test_owner_endpoints_require_verified_token) ... 2026-12-25 18:50:50,144 WARNING security event=owner_denied method=GET path=/api/booking/owner/bookings/
+ok
+test_owner_hours_and_block_flow_over_api (booking.tests.ApiTests.test_owner_hours_and_block_flow_over_api) ... 2026-12-25 18:50:50,169 INFO security event=owner_change method=POST path=/api/booking/owner/schedules/ status=200
+ok
+test_owner_manual_booking_and_status_over_api (booking.tests.ApiTests.test_owner_manual_booking_and_status_over_api) ... 2026-12-25 18:50:50,203 INFO security event=owner_change method=POST path=/api/booking/owner/bookings/ status=201
+ok
+test_owner_schedule_conflict_rejected_over_api (booking.tests.ApiTests.test_owner_schedule_conflict_rejected_over_api) ... 2026-12-25 18:50:50,226 INFO security event=owner_change method=POST path=/api/booking/owner/schedules/ status=400
+ok
+test_public_lists_hide_inactive_and_expose_hours (booking.tests.ApiTests.test_public_lists_hide_inactive_and_expose_hours) ... ok
+test_adjacent_allowed (booking.tests.BookingTests.test_adjacent_allowed) ... ok
+test_atomic_failed_move_preserves_old_reservation (booking.tests.BookingTests.test_atomic_failed_move_preserves_old_reservation) ... ok
+test_block_conflict_and_release (booking.tests.BookingTests.test_block_conflict_and_release) ... ok
+test_booking_persists_with_minute_database_claims (booking.tests.BookingTests.test_booking_persists_with_minute_database_claims) ... ok
+test_cancel_releases_slot (booking.tests.BookingTests.test_cancel_releases_slot) ... ok
+test_cancelled_booking_frees_the_day (booking.tests.BookingTests.test_cancelled_booking_frees_the_day) ... ok
+test_change_cutoff (booking.tests.BookingTests.test_change_cutoff) ... ok
+test_completed_and_no_show_cannot_be_future (booking.tests.BookingTests.test_completed_and_no_show_cannot_be_future) ... ok
+test_day_off_and_missing_day_rejected (booking.tests.BookingTests.test_day_off_and_missing_day_rejected) ... ok
+test_disabled_service_prevents_new_booking (booking.tests.BookingTests.test_disabled_service_prevents_new_booking) ... ok
+test_duplicate_match_normalizes_name_and_phone (booking.tests.BookingTests.test_duplicate_match_normalizes_name_and_phone) ... ok
+test_duration_end_boundary_and_grid (booking.tests.BookingTests.test_duration_end_boundary_and_grid) ... ok
+test_edit_onto_day_with_own_other_booking_rejected (booking.tests.BookingTests.test_edit_onto_day_with_own_other_booking_rejected) ... ok
+test_edit_same_day_excludes_itself (booking.tests.BookingTests.test_edit_same_day_excludes_itself) ... ok
+test_exact_cutoff_allowed (booking.tests.BookingTests.test_exact_cutoff_allowed) ... ok
+test_hours_conflict_rejects_without_cancelling (booking.tests.BookingTests.test_hours_conflict_rejects_without_cancelling) ... ok
+test_move_preserves_price_duration_snapshot (booking.tests.BookingTests.test_move_preserves_price_duration_snapshot) ... ok
+test_no_show_and_completed_still_count (booking.tests.BookingTests.test_no_show_and_completed_still_count) ... ok
+test_overlap_rejected_even_different_duration (booking.tests.BookingTests.test_overlap_rejected_even_different_duration) ... ok
+test_owner_hours_immediately_drive_availability (booking.tests.BookingTests.test_owner_hours_immediately_drive_availability) ... ok
+test_owner_manual_booking_also_blocked (booking.tests.BookingTests.test_owner_manual_booking_also_blocked) ... ok
+test_phone_validation_and_normalization (booking.tests.BookingTests.test_phone_validation_and_normalization) ... ok
+test_same_person_other_day_allowed (booking.tests.BookingTests.test_same_person_other_day_allowed) ... ok
+test_second_booking_same_name_same_day_rejected (booking.tests.BookingTests.test_second_booking_same_name_same_day_rejected) ... ok
+test_second_booking_same_phone_same_day_rejected (booking.tests.BookingTests.test_second_booking_same_phone_same_day_rejected) ... ok
+test_unique_constraint_enforced_without_domain (booking.tests.BookingTests.test_unique_constraint_enforced_without_domain) ... ok
+test_window_fixed_two_days (booking.tests.BookingTests.test_window_fixed_two_days) ... ok
+test_owner_weekly_requires_token (booking.tests.WeeklyApiTests.test_owner_weekly_requires_token) ... 2026-12-25 18:50:50,765 WARNING security event=owner_denied method=GET path=/api/booking/owner/weekly/
+ok
+test_owner_weekly_roundtrip_over_api (booking.tests.WeeklyApiTests.test_owner_weekly_roundtrip_over_api) ... 2026-12-25 18:50:50,801 INFO security event=owner_change method=POST path=/api/booking/owner/weekly/ status=200
+ok
+test_block_on_weekly_day_snapshots_template (booking.tests.WeeklyHoursTests.test_block_on_weekly_day_snapshots_template) ... ok
+test_dated_override_beats_weekly (booking.tests.WeeklyHoursTests.test_dated_override_beats_weekly) ... ok
+test_seed_creates_weekly_only_on_fresh_install (booking.tests.WeeklyHoursTests.test_seed_creates_weekly_only_on_fresh_install) ... Fictional services and hours ready. No account was created.
+ok
+test_seed_preserves_existing_data_and_skips_weekly (booking.tests.WeeklyHoursTests.test_seed_preserves_existing_data_and_skips_weekly) ... Fictional services and hours ready. No account was created.
+ok
+test_weekly_closed_weekday_not_bookable (booking.tests.WeeklyHoursTests.test_weekly_closed_weekday_not_bookable) ... ok
+test_weekly_save_ignores_dates_with_dated_overrides (booking.tests.WeeklyHoursTests.test_weekly_save_ignores_dates_with_dated_overrides) ... ok
+test_weekly_save_refused_when_cutting_existing_booking (booking.tests.WeeklyHoursTests.test_weekly_save_refused_when_cutting_existing_booking) ... ok
+test_weekly_template_drives_availability (booking.tests.WeeklyHoursTests.test_weekly_template_drives_availability) ... ok
+test_booking_first_then_day_shortened (booking.test_security.ScheduleEditRaceTests.test_booking_first_then_day_shortened) ... ok
+test_booking_first_then_week_shortened (booking.test_security.ScheduleEditRaceTests.test_booking_first_then_week_shortened) ... ok
+test_day_shortened_first_then_booking (booking.test_security.ScheduleEditRaceTests.test_day_shortened_first_then_booking) ... ok
+test_week_shortened_first_then_booking (booking.test_security.ScheduleEditRaceTests.test_week_shortened_first_then_booking) ... ok
+Control: different customers, non-overlapping adjacent slots -> both must succeed. ... ok
+Partial overlap (12:00-13:00 vs 12:30-13:30) by different customers. ... ok
+test_parallel_same_person_different_slots_only_one_wins (booking.tests.ConcurrencyTests.test_parallel_same_person_different_slots_only_one_wins) ... ok
+The ORIGINAL scenario (same name+phone, same slot), kept as its own labelled case. ... ok
+Claim: different customers cannot hold the same appointment. ... ok
+test_two_workers_report_one_consistent_total (config.test_metrics.MultiWorkerMetricsTest.test_two_workers_report_one_consistent_total) ... ok
+Ran 69 tests in 6.225s
+OK
+
+## identity-api
+test_login_events_are_logged_without_secrets (accounts.test_security.IdentitySecurityTests.test_login_events_are_logged_without_secrets) ... ok
+test_token_endpoints_deny_without_a_valid_token (accounts.test_security.IdentitySecurityTests.test_token_endpoints_deny_without_a_valid_token) ... ok
+test_token_stops_working_when_the_account_loses_owner_rights (accounts.test_security.IdentitySecurityTests.test_token_stops_working_when_the_account_loses_owner_rights) ... 2026-12-25 18:51:00,808 INFO security event=login_ok user_id=1
+ok
+test_unusable_bodies_are_refused (accounts.test_security.IdentitySecurityTests.test_unusable_bodies_are_refused) ... ok
+test_expired_token_rejected (accounts.tests.IdentityTests.test_expired_token_rejected) ... 2026-12-25 18:51:01,675 INFO security event=login_ok user_id=1
+ok
+test_login_issues_usable_token (accounts.tests.IdentityTests.test_login_issues_usable_token) ... 2026-12-25 18:51:02,411 INFO security event=login_ok user_id=1
+ok
+test_nonstaff_user_cannot_get_owner_token (accounts.tests.IdentityTests.test_nonstaff_user_cannot_get_owner_token) ... 2026-12-25 18:51:03,348 WARNING security event=login_failed failures=1
+ok
+test_password_change_rejects_wrong_current_and_weak_new (accounts.tests.IdentityTests.test_password_change_rejects_wrong_current_and_weak_new) ... 2026-12-25 18:51:03,838 INFO security event=login_ok user_id=1
+ok
+test_password_change_revokes_other_tokens (accounts.tests.IdentityTests.test_password_change_revokes_other_tokens) ... 2026-12-25 18:51:04,846 INFO security event=login_ok user_id=1
+ok
+test_ten_failures_lock_and_expiry (accounts.tests.IdentityTests.test_ten_failures_lock_and_expiry) ... 2026-12-25 18:51:06,614 WARNING security event=login_failed failures=1
+ok
+test_wrong_password_and_unknown_or_revoked_token (accounts.tests.IdentityTests.test_wrong_password_and_unknown_or_revoked_token) ... 2026-12-25 18:51:09,592 WARNING security event=login_failed failures=1
+ok
+test_two_workers_report_one_consistent_total (config.test_metrics.MultiWorkerMetricsTest.test_two_workers_report_one_consistent_total) ... ok
+Ran 12 tests in 14.355s
+OK
+
+## web
+test_dayparts_and_12hour (pages.tests.ArabicTimeTests.test_dayparts_and_12hour) ... ok
+test_complete_outage_of_booking_api_is_counted_as_failed (pages.tests.BookingJourneyTests.test_complete_outage_of_booking_api_is_counted_as_failed) ... /home/claude/work/v/lib/python3.12/site-packages/django/core/handlers/base.py:61: UserWarning: No directory at: /home/claude/proj/app/web/staticfiles/
+ok
+test_confirmed_booking_is_counted_as_confirmed (pages.tests.BookingJourneyTests.test_confirmed_booking_is_counted_as_confirmed) ... ok
+test_outage_timeout_and_crash_are_counted_as_failed (pages.tests.BookingJourneyTests.test_outage_timeout_and_crash_are_counted_as_failed) ... ok
+test_rule_refusal_is_counted_as_refused_not_failed (pages.tests.BookingJourneyTests.test_rule_refusal_is_counted_as_refused_not_failed) ... ok
+test_customer_pages_have_no_owner_login_entry (pages.tests.CustomerOwnerSeparationTests.test_customer_pages_have_no_owner_login_entry) ... ok
+test_interfaces_stay_separate_after_login (pages.tests.CustomerOwnerSeparationTests.test_interfaces_stay_separate_after_login) ... ok
+test_login_page_has_no_customer_navigation (pages.tests.CustomerOwnerSeparationTests.test_login_page_has_no_customer_navigation) ... ok
+test_booking_name_html_escaped (pages.tests.GuestFlowTests.test_booking_name_html_escaped) ... ok
+test_cancel_requires_confirm (pages.tests.GuestFlowTests.test_cancel_requires_confirm) ... ok
+test_create_booking_stores_session_and_detail_renders (pages.tests.GuestFlowTests.test_create_booking_stores_session_and_detail_renders) ... ok
+test_lookup_wrong_then_right (pages.tests.GuestFlowTests.test_lookup_wrong_then_right) ... ok
+test_dashboard_api_error_renders_503_not_redirect_loop (pages.tests.OwnerApiOutageTests.test_dashboard_api_error_renders_503_not_redirect_loop) ... 2026-12-25 18:51:12,165 ERROR django.request Service Unavailable: /owner/
+ok
+test_login_stores_token_and_dashboard_renders (pages.tests.OwnerFlowTests.test_login_stores_token_and_dashboard_renders) ... ok
+test_logout_revokes_and_clears (pages.tests.OwnerFlowTests.test_logout_revokes_and_clears) ... ok
+test_owner_hours_conflict_message (pages.tests.OwnerFlowTests.test_owner_hours_conflict_message) ... ok
+test_owner_token_never_in_session_cookie (pages.tests.OwnerFlowTests.test_owner_token_never_in_session_cookie) ... ok
+test_password_change_calls_identity (pages.tests.OwnerFlowTests.test_password_change_calls_identity) ... ok
+test_rejected_token_logs_owner_out (pages.tests.OwnerFlowTests.test_rejected_token_logs_owner_out) ... ok
+test_api_outage_renders_home_with_message (pages.tests.PublicPageTests.test_api_outage_renders_home_with_message) ... ok
+test_booking_page_escapes_and_renders (pages.tests.PublicPageTests.test_booking_page_escapes_and_renders) ... ok
+test_csrf_enforced_on_posts (pages.tests.PublicPageTests.test_csrf_enforced_on_posts) ... 2026-12-25 18:51:12,216 WARNING django.security.csrf Forbidden (CSRF cookie not set.): /book/
+ok
+test_get_mutation_rejected (pages.tests.PublicPageTests.test_get_mutation_rejected) ... ok
+test_home_shows_services_and_hours (pages.tests.PublicPageTests.test_home_shows_services_and_hours) ... ok
+test_owner_pages_redirect_when_logged_out (pages.tests.PublicPageTests.test_owner_pages_redirect_when_logged_out) ... ok
+test_public_pages_render (pages.tests.PublicPageTests.test_public_pages_render) ... ok
+test_unusable_booking_parameters_do_not_crash_the_page (pages.tests.PublicPageTests.test_unusable_booking_parameters_do_not_crash_the_page) ... ok
+test_hours_page_renders_weekly_grid (pages.tests.WeeklyTemplateTests.test_hours_page_renders_weekly_grid) ... ok
+test_weekly_save_error_shown_not_raised (pages.tests.WeeklyTemplateTests.test_weekly_save_error_shown_not_raised) ... ok
+test_weekly_save_posts_all_seven_days (pages.tests.WeeklyTemplateTests.test_weekly_save_posts_all_seven_days) ... ok
+test_two_workers_report_one_consistent_total (config.test_metrics.MultiWorkerMetricsTest.test_two_workers_report_one_consistent_total) ... ok
+Ran 31 tests in 1.338s
+OK
+
+## Concurrency and race tests x20
+     20 OK
+
+## mutation-check.sh
+== 1/2 precondition: unmodified code must pass ==
+ok: passes on unmodified code
+== 2/2 mutant: overlap protection deliberately broken ==
+======================================================================
+FAIL: test_two_parallel_requests_only_one_wins (booking.tests.ConcurrencyTests.test_two_parallel_requests_only_one_wins)
+AssertionError: Lists differ: ['ok', 'ok'] != ['ok', 'rejected']
+FAILED (failures=1)
+MUTATION DETECTED: the double-booking assertion failed (both requests succeeded), as intended
+
+## alert rules
+Unit Testing:  alerts_test.yml
+  SUCCESS
+

@@ -1,0 +1,63 @@
+# Tests from openspec changes reject-malformed-input and close-schedule-edit-race, run on the UNMODIFIED code (first commit of this repository).
+# Sandbox run (see portfolio/ai-usage-log.md), 2026-12-25T16:00:19Z, Python 3.12.3, PostgreSQL 16. Not a run on our computers or on GitHub.
+ERROR: test_public_reads_ignore_unusable_parameters (booking.test_security.MalformedInputTests.test_public_reads_ignore_unusable_parameters)
+FAIL: test_closed_flag_sent_as_text_false_does_not_close_the_day (booking.test_security.MalformedInputTests.test_closed_flag_sent_as_text_false_does_not_close_the_day)
+AssertionError: 400 != 200 : b'{"error":"\xd9\x81\xd9\x8a\xd9\x87 \xd8\xad\xd8\xac\xd9\x88\xd8\xb2\xd8\xa7\xd8\xaa \xd9\x85\xd9\x88\xd8\xac\xd9\x88\xd8\xaf\xd8\xa9 \xd9\x87\xd8\xaa\xd8\xaa\x
+FAIL: test_owner_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_owner_endpoints_refuse_unusable_input) [post owner/weekly/ {'days': 5}]
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_owner_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_owner_endpoints_refuse_unusable_input) [post owner/schedules/ {'day': '9999-12-31', 'opens': 
+AssertionError: 200 not found in (400,) : b'{"day":"9999-12-31","closed":false,"opens":"10:00:00","closes":"11:00:00"}'
+FAIL: test_owner_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_owner_endpoints_refuse_unusable_input) [post owner/schedules/ {'day': '2026-12-26', 'opens': 
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_owner_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_owner_endpoints_refuse_unusable_input) [post owner/blocks/ {'day': '2026-12-26', 'start': '10
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_owner_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_owner_endpoints_refuse_unusable_input) [post owner/services/ {'name': 'س', 'price': '-1', 'd
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_owner_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_owner_endpoints_refuse_unusable_input) [post owner/services/ {'name': 'س', 'price': '0', 'du
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_owner_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_owner_endpoints_refuse_unusable_input) [post owner/services/ {'name': 'س', 'price': '10', 'd
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_owner_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_owner_endpoints_refuse_unusable_input) [post owner/services/ {'name': 'س', 'price': '10', 'd
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_owner_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_owner_endpoints_refuse_unusable_input) [patch owner/services/3/ {'price': '0'}]
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_owner_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_owner_endpoints_refuse_unusable_input) [patch owner/shop/ [1]]
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_phone_accepts_arabic_digits_but_stores_only_ascii (booking.test_security.MalformedInputTests.test_phone_accepts_arabic_digits_but_stores_only_ascii)
+AssertionError: RuleError not raised
+FAIL: test_public_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_public_endpoints_refuse_unusable_input) [post bookings/ [1]]
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_public_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_public_endpoints_refuse_unusable_input) [post bookings/ 'text']
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_public_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_public_endpoints_refuse_unusable_input) [post bookings/ {'service': 6, 'start': '2026-12-26T
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_public_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_public_endpoints_refuse_unusable_input) [post bookings/ {'service': 6, 'start': '2026-12-26T
+AssertionError: 201 not found in (400,) : b'{"pk":6,"code":"20AA16E70D295FF95832B37C","name":"[\'x\']","phone":"01100000000","service_name":"\xd9\x82\xd8\xb5 \xd8\xb4\xd8\xb9\xd8\xb1","price
+FAIL: test_public_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_public_endpoints_refuse_unusable_input) [post bookings/ {'service': '²', 'start': '2026-12-
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_public_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_public_endpoints_refuse_unusable_input) [post bookings/ {'service': 6, 'start': '0001-01-01T
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_public_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_public_endpoints_refuse_unusable_input) [post bookings/ {'service': 6, 'start': '9999-12-31T
+AssertionError: 500 not found in (400,) : b'\n<!doctype html>\n<html lang="en">\n<head>\n  <title>Server Error (500)</title>\n</head>\n<body>\n  <h1>Server Error (500)</h1><p></p>\n</body>\n
+FAIL: test_public_endpoints_refuse_unusable_input (booking.test_security.MalformedInputTests.test_public_endpoints_refuse_unusable_input)
+AssertionError: 2 != 1
+FAIL: test_public_reads_ignore_unusable_parameters (booking.test_security.MalformedInputTests.test_public_reads_ignore_unusable_parameters) (days='abc')
+AssertionError: 500 != 200
+FAIL: test_public_reads_ignore_unusable_parameters (booking.test_security.MalformedInputTests.test_public_reads_ignore_unusable_parameters) (days='²')
+AssertionError: 500 != 200
+FAIL: test_public_reads_ignore_unusable_parameters (booking.test_security.MalformedInputTests.test_public_reads_ignore_unusable_parameters) (days='99999')
+AssertionError: 500 != 200
+FAIL: test_denied_owner_request_is_logged_without_the_token (booking.test_security.SecurityLogTests.test_denied_owner_request_is_logged_without_the_token)
+AssertionError: no logs of level WARNING or higher triggered on security
+FAIL: test_lookup_lockout_is_logged_without_personal_data (booking.test_security.SecurityLogTests.test_lookup_lockout_is_logged_without_personal_data)
+AssertionError: no logs of level WARNING or higher triggered on security
+FAIL: test_owner_change_is_logged (booking.test_security.SecurityLogTests.test_owner_change_is_logged)
+AssertionError: no logs of level INFO or higher triggered on security
+FAIL: test_booking_first_then_day_shortened (booking.test_security.ScheduleEditRaceTests.test_booking_first_then_day_shortened)
+AssertionError: Tuples differ: ('ok', 'ok') != ('ok', 'rejected')
+FAIL: test_booking_first_then_week_shortened (booking.test_security.ScheduleEditRaceTests.test_booking_first_then_week_shortened)
+AssertionError: Tuples differ: ('ok', 'ok') != ('ok', 'rejected')
+FAIL: test_day_shortened_first_then_booking (booking.test_security.ScheduleEditRaceTests.test_day_shortened_first_then_booking)
+AssertionError: Tuples differ: ('ok', 'ok') != ('ok', 'rejected')
+Ran 17 tests in 3.143s
+FAILED (failures=29, errors=1)
