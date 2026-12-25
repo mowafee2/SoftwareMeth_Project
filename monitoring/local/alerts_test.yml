@@ -1,0 +1,97 @@
+# promtool test rules alerts_test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+tests:
+  - name: healthy system raises nothing
+    interval: 15s
+    input_series:
+      - {series: 'up{job="barbershop-apps", service="web"}', values: '1x80'}
+      - {series: 'django_http_responses_total_by_status_total{service="web", status="200"}', values: '0+5x80'}
+      - {series: 'django_http_responses_total_by_status_view_method_total{service="identity-api", status="401", view="accounts.views.Login", method="POST"}', values: '0x10 4x70'}
+    alert_rule_test:
+      - {eval_time: 15m, alertname: ServiceDown}
+      - {eval_time: 15m, alertname: ServerErrors}
+      - {eval_time: 15m, alertname: OwnerLoginFailures}
+  - name: one service stops
+    interval: 15s
+    input_series:
+      - {series: 'up{job="barbershop-apps", service="booking-api"}', values: '1x4 0x20'}
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: {severity: critical, service: booking-api, job: barbershop-apps}
+            exp_annotations:
+              summary: 'booking-api does not answer'
+              action: 'docker compose ps; docker compose logs --tail 50 booking-api'
+  - name: the very first 5xx is noticed, then expires
+    interval: 15s
+    input_series:
+      - {series: 'django_http_responses_total_by_status_total{service="web", status="500"}', values: '_x20 1x60'}
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: ServerErrors
+        exp_alerts:
+          - exp_labels: {severity: critical, service: web}
+            exp_annotations:
+              summary: 'web answered with a 5xx in the last 5 minutes'
+              action: 'Read the traceback: docker compose logs web | grep -A 30 ERROR'
+      - {eval_time: 12m, alertname: ServerErrors}
+  - name: repeated wrong owner passwords
+    interval: 15s
+    input_series:
+      - {series: 'django_http_responses_total_by_status_view_method_total{service="identity-api", status="401", view="accounts.views.Login", method="POST"}', values: '_x8 5x40'}
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: OwnerLoginFailures
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: 'At least 5 refused owner logins in 15 minutes'
+              action: 'docker compose logs identity-api | grep event=login'
+  - name: a restart (counter back to 0) does not hide wrong passwords
+    interval: 15s
+    input_series:
+      - {series: 'django_http_responses_total_by_status_view_method_total{service="identity-api", status="401", view="accounts.views.Login", method="POST"}', values: '9x80 0x4 7x40'}
+    alert_rule_test:
+      - {eval_time: 19m, alertname: OwnerLoginFailures}
+      - eval_time: 25m
+        alertname: OwnerLoginFailures
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: 'At least 5 refused owner logins in 15 minutes'
+              action: 'docker compose logs identity-api | grep event=login'
+  - name: refused bookings are good answers
+    interval: 15s
+    input_series:
+      - {series: 'booking_journeys_total{outcome="confirmed"}', values: '0+1x80'}
+      - {series: 'booking_journeys_total{outcome="refused"}', values: '0+1x80'}
+      - {series: 'booking_journeys_total{outcome="failed"}', values: '0x80'}
+    promql_expr_test:
+      - {expr: 'booking:journeys:good_ratio_7d', eval_time: 15m, exp_samples: [{labels: 'booking:journeys:good_ratio_7d', value: 1}]}
+    alert_rule_test:
+      - {eval_time: 15m, alertname: BookingJourneyFailed}
+      - {eval_time: 15m, alertname: BookingObjectiveMissed}
+  - name: one failure among 50 attempts breaks the objective of 99%
+    interval: 15s
+    input_series:
+      - {series: 'booking_journeys_total{outcome="confirmed"}', values: '0+1x49 49x200'}
+      - {series: 'booking_journeys_total{outcome="refused"}', values: '0x249'}
+      - {series: 'booking_journeys_total{outcome="failed"}', values: '0x40 1x209'}
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: BookingJourneyFailed
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: 'A guest tried to book in the last 30 minutes and got no usable answer'
+              action: 'New release? Pause: docker compose stop gateway. Then follow "Decide" in portfolio/runbook.md'
+      - {eval_time: 50m, alertname: BookingJourneyFailed}
+      - eval_time: 50m
+        alertname: BookingObjectiveMissed
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: 'Less than 99% of booking attempts in 7 days got a usable answer'
+              action: 'No new feature until the cause of the failures is known and fixed'

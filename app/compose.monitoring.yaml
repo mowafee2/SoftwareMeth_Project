@@ -1,0 +1,26 @@
+# Monitoring: optional for local runs, always on in a deployed release (scripts/deploy.sh).
+# Prometheus reads the metrics the three Django services already expose
+# on their private port 9102 and evaluates the alert rules in ../monitoring/local/alerts.yml.
+#
+#   docker compose -f compose.yaml -f compose.monitoring.yaml up --build -d --wait
+#   Targets: http://127.0.0.1:9090/targets     Alerts: http://127.0.0.1:9090/alerts
+#
+# Limit: alerts are shown on that page only. Nothing sends them to a person (see portfolio/runbook.md).
+# The Kubernetes version of this, with Grafana, is in ../monitoring/ and is not used here.
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ../monitoring/local:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    ports:
+      - '127.0.0.1:9090:9090'
+    networks:
+      - app
+
+volumes:
+  prometheus_data:

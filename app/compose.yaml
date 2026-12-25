@@ -6,6 +6,18 @@
 #   app:  gateway/web <-> the two APIs, booking-api -> identity-api (token checks)
 #   data: the two APIs <-> PostgreSQL (the gateway and web cannot reach the db)
 # Only the gateway is published to the host, on 127.0.0.1:8000.
+#
+# Every service has a health check, so `docker compose up --wait` returns only when the whole
+# system answers, and `docker compose ps` shows which part is unhealthy.
+# Optional add-ons: compose.monitoring.yaml (metrics and alerts), compose.release.yaml (deploy tested images).
+
+name: ehgez   # image names become ehgez-web, ehgez-booking-api, ... on every machine
+
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 15s
 
 services:
   gateway:
@@ -13,9 +25,15 @@ services:
     ports:
       - '127.0.0.1:8000:8000'
     depends_on:
-      - web
-      - booking-api
-      - identity-api
+      web:
+        condition: service_healthy
+      booking-api:
+        condition: service_healthy
+      identity-api:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:8000/healthz']
     networks:
       - edge
       - app
@@ -30,8 +48,13 @@ services:
       LOCKOUT_MINUTES: ${LOCKOUT_MINUTES:-15}
       SLOT_STEP_MINUTES: ${SLOT_STEP_MINUTES:-30}
     depends_on:
-      - booking-api
-      - identity-api
+      booking-api:
+        condition: service_healthy
+      identity-api:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:8000/owner/login/']
     networks:
       - edge
       - app
@@ -51,7 +74,10 @@ services:
       db:
         condition: service_healthy
       identity-api:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:8001/healthz']
     networks:
       - app
       - data
@@ -67,6 +93,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:8002/healthz']
     networks:
       - app
       - data
@@ -81,7 +110,8 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: [CMD-SHELL, 'pg_isready -U postgres']
+      # -h: over TCP, so the temporary server that runs db/init on first start does not count as ready.
+      test: [CMD-SHELL, 'pg_isready -U postgres -h 127.0.0.1']
       interval: 5s
       timeout: 5s
       retries: 10

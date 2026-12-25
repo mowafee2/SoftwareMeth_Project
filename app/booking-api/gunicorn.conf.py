@@ -14,7 +14,8 @@ Prometheus reach it. The worker count is NOT changed by this file.
 import os
 
 # Must be set before prometheus_client is imported anywhere (master or worker).
-os.environ.setdefault("PROMETHEUS_MULTIPROC_DIR", "/tmp/prometheus-multiproc")
+# (bandit B108: a fixed /tmp path is fine here, /tmp belongs to this container alone.)
+os.environ.setdefault("PROMETHEUS_MULTIPROC_DIR", "/tmp/prometheus-multiproc")  # nosec B108
 
 from prometheus_client import CollectorRegistry, multiprocess, start_http_server  # noqa: E402
 

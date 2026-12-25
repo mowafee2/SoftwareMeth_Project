@@ -1,0 +1,22 @@
+# Runs the exact images that CI tested, by digest, instead of building from source.
+# Used by scripts/deploy.sh; the image names come from the release.env file CI produces.
+services:
+  gateway:
+    build: !reset null
+    image: ${GATEWAY_IMAGE:?set by release.env}
+    restart: unless-stopped
+  web:
+    build: !reset null
+    image: ${WEB_IMAGE:?set by release.env}
+    restart: unless-stopped
+  booking-api:
+    build: !reset null
+    image: ${BOOKING_API_IMAGE:?set by release.env}
+    restart: unless-stopped
+  identity-api:
+    build: !reset null
+    image: ${IDENTITY_API_IMAGE:?set by release.env}
+    restart: unless-stopped
+  db:
+    image: ${DB_IMAGE:?set by release.env}
+    restart: unless-stopped

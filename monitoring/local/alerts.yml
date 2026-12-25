@@ -1,0 +1,64 @@
+# Each alert names what the owner of the system should do; details in portfolio/runbook.md.
+# Thresholds are starting values, not measured ones: revise them after real use.
+# Tested by alerts_test.yml:  promtool test rules alerts_test.yml
+groups:
+  # User outcome (L19, L20). SLI: good journeys / eligible journeys.
+  #   eligible = a guest submitted a complete booking form on the website
+  #   good     = confirmed, or refused with a reason;  bad = failed (see app/web/pages/journeys.py)
+  # SLO (proposed, not agreed with a shop owner): at least 99% good over 7 days.
+  - name: booking-journeys
+    rules:
+      - record: booking:journeys:good_ratio_7d
+        expr: |
+          sum(increase(booking_journeys_total{outcome=~"confirmed|refused"}[7d]))
+            / (sum(increase(booking_journeys_total[7d])) > 0)
+      - alert: BookingJourneyFailed
+        # A small shop has few bookings, so one failure is worth a look. After a release this is the pause signal.
+        expr: sum(increase(booking_journeys_total{outcome="failed"}[30m])) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: 'A guest tried to book in the last 30 minutes and got no usable answer'
+          action: 'New release? Pause: docker compose stop gateway. Then follow "Decide" in portfolio/runbook.md'
+      - alert: BookingObjectiveMissed
+        expr: booking:journeys:good_ratio_7d < 0.99
+        labels: {severity: warning}
+        annotations:
+          summary: 'Less than 99% of booking attempts in 7 days got a usable answer'
+          action: 'No new feature until the cause of the failures is known and fixed'
+
+  - name: barbershop-local
+    rules:
+      - alert: ServiceDown
+        expr: up{job="barbershop-apps"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: '{{ $labels.service }} does not answer'
+          action: 'docker compose ps; docker compose logs --tail 50 {{ $labels.service }}'
+      - alert: ServerErrors
+        # Left of "or": a series younger than 5 minutes, whose first errors increase() would miss.
+        # Right: the normal case; increase() also copes with a restarted service that counts from 0 again.
+        expr: |
+          sum by (service) (
+            (django_http_responses_total_by_status_total{status=~"5.."} unless django_http_responses_total_by_status_total{status=~"5.."} offset 5m)
+            or increase(django_http_responses_total_by_status_total{status=~"5.."}[5m])) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: '{{ $labels.service }} answered with a 5xx in the last 5 minutes'
+          action: 'Read the traceback: docker compose logs {{ $labels.service }} | grep -A 30 ERROR'
+      - alert: SlowResponses
+        expr: histogram_quantile(0.95, sum by (le, service) (rate(django_http_requests_latency_including_middlewares_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.service }}: 5% of requests take longer than 1 second'
+          action: 'Compare services: a slow booking-api also makes web slow. Then check database locks.'
+      - alert: OwnerLoginFailures
+        expr: |
+          sum(
+            (django_http_responses_total_by_status_view_method_total{service="identity-api", status=~"401|423", view="accounts.views.Login"} unless django_http_responses_total_by_status_view_method_total{service="identity-api", status=~"401|423", view="accounts.views.Login"} offset 15m)
+            or increase(django_http_responses_total_by_status_view_method_total{service="identity-api", status=~"401|423", view="accounts.views.Login"}[15m])) >= 5
+        labels: {severity: warning}
+        annotations:
+          summary: 'At least 5 refused owner logins in 15 minutes'
+          action: 'docker compose logs identity-api | grep event=login'
