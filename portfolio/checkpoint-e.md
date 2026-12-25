@@ -40,6 +40,7 @@ Full description with diagram, triggers and jobs: `ci-cd-workflow.md`.
 | guest journey during the deployment | everything is "healthy" but nobody can book | `deploy.sh`, then the release owner |
 
 - **Trivy policy:** blocks HIGH and CRITICAL findings that have a fix. Findings without a fix, and `gosu` inside the PostgreSQL image, appear only in the report `trivy-report-all.log`. Exceptions go into `.trivyignore` with a reason and a review date.
+- **First real finding (pull request 1, 25 Dec 2026):** the gate stopped the build because of three HIGH findings in `busybox` of the nginx image. The gateway image now installs Alpine's updates. One of the three also exists in the official PostgreSQL image, which we do not build: exception with review date in `.trivyignore`. `TODO(you)`: do we accept it?
 - **Trivy version:** 0.69.3 on purpose. Versions 0.69.4 to 0.69.6 were malicious (advisory GHSA-69fq-xp46-6x23, March 2026).
 - **Not enforced by the file itself:** the approval (Settings > Environments > `release` > Required reviewers) and the rule that a red check blocks a merge (Settings > Branches). `TODO(you)`: set both and save screenshots in `evidence/`. If your GitHub plan does not offer them for a private repository, write that here.
 
