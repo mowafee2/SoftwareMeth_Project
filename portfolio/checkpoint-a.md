@@ -59,5 +59,5 @@ Customer change/cancel is allowed until 2 h before the appointment (`CUSTOMER_CU
 |---|---|
 | Overlap prevented in the tested race (2 threads, PostgreSQL 16) | observed |
 | Booking and schedule edit at the same time | observed: was broken, fixed |
-| Compose files, deployment and recovery scripts | observed in a sandbox with stand-in base images; **not yet with the real images** |
+| Compose files, deployment and recovery scripts | start, tests and restore observed on GitHub Actions with the real images; deployment and fallback only in a sandbox |
 | Behaviour under real customer load | unknown |

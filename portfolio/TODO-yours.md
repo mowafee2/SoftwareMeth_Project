@@ -9,7 +9,8 @@ An assistant cannot invent your runs, times, reviews or opinions. Find every ope
 
 ## 2. Run it
 - [ ] Docker from a clean clone -> `evidence/compose-clean-run.txt` and your versions in `checkpoint-e.md`
-- [ ] Save the green run and the red demo run (`checkpoint-e.md`, last section)
+- [x] Green run on GitHub saved
+- [ ] Save the red demo run (`checkpoint-e.md`, last section)
 - [ ] GitHub settings: Zyad as collaborator, approval for `release`, required checks for `main`, access for the instructor
 
 ## 3. Write it in your own words

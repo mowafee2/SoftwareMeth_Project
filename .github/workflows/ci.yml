@@ -1,8 +1,7 @@
 # CI/CD: test + security checks -> build once -> scan -> run the SAME images -> smoke + restore drill
 #        -> human approval -> publish the tested images by digest -> deploy that digest, roll back on failure.
 #
-# Not yet run on GitHub (written and checked locally only). The first push is the first real evidence:
-# save the run link and the downloaded artifacts in portfolio/evidence/.
+# Explained step by step in portfolio/ci-cd-workflow.md.
 #
 # Actions are pinned to commit SHAs, because a tag can be moved to different code.
 name: ci

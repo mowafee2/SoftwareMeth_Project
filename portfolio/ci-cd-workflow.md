@@ -1,7 +1,7 @@
 # CI/CD workflow, step by step
 
 Explains [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), in the style of the course example `GITHUB_ACTIONS_WORKFLOW.md`.
-**Status:** `actionlint` passes and the shell steps ran in a sandbox. It has **not run on GitHub yet**.
+**Status:** `test`, `security` and `build-scan-smoke` ran on GitHub (`evidence/github-first-green-run.txt`). `release` and `deploy` ran only in a sandbox so far.
 
 ```mermaid
 flowchart TD

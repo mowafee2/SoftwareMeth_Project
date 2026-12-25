@@ -1,0 +1,63 @@
+# First green run on GitHub Actions, with the real base images. Pull request 1, commit 5c4402f.
+# https://github.com/mowafee2/SoftwareMeth_Project/actions/runs/51821923681
+# Excerpt of the job logs; the full logs and artifacts are at that address.
+
+## test
+test list OK: 112 tests, all listed
+Ran 69 tests in 4.387s
+OK
+Ran 12 tests in 11.223s
+OK
+Ran 31 tests in 0.873s
+OK
+Ran 1 test in 0.062s
+MUTATION DETECTED: the double-booking assertion failed (both requests succeeded), as intended
+
+## security
+5:28PM INF 7 commits scanned.
+5:28PM INF no leaks found
+=== booking-api
+No known vulnerabilities found
+=== identity-api
+No known vulnerabilities found
+=== web
+No known vulnerabilities found
+  SUCCESS: 1 rule files found
+ SUCCESS: prometheus.yml is valid prometheus config file syntax
+  SUCCESS: 7 rules found
+  SUCCESS
+
+## build-scan-smoke
+git_sha=2836ebdc82e4f2a01f8b4788c28cf873479ae976
+docker=Docker version 28.0.4, build b8034c0
+compose=2.38.2
+image=ehgez-booking-api id=sha256:0e4a6307303cc460150a3b1ff71bffa2a3b2fa4b5039556b848dffe66413a2c3 repo_digest=
+image=ehgez-gateway id=sha256:5ffd660ccf6db58ab9465d5f682acde714d0f593429825a110eb51e535f330a0 repo_digest=
+image=ehgez-identity-api id=sha256:1538542c5384d9ef0eaa3a5d58684ea7546bd8692575e30c81194602a0212e8d repo_digest=
+image=ehgez-web id=sha256:bb51fa26a18d9427be08f75d1c1b3ab729c46786ab8ccc74563f2bb13db06828 repo_digest=
+image=postgres:16-alpine id=sha256:f67ed0fd71923a18e1e67a6a1a3592056b3b85616fdff9c8dc17ef2ea0ebc729 repo_digest=postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+=== scanning ehgez-booking-api ===
+=== scanning ehgez-gateway ===
+=== scanning ehgez-identity-api ===
+=== scanning ehgez-web ===
+=== scanning postgres:16-alpine ===
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+  ok  home page -> 200
+  ok  services (booking database) -> 200
+  ok  unknown token refused (identity database) -> 401
+  ok  owner data without token refused -> 403
+  ok  owner data with a bad token refused -> 403
+SMOKE-READ OK
+  ok  list services -> 200
+  ok  list schedules -> 200
+  ok  availability 2026-12-27 -> 200
+  ok  customer A books on the website and sees the code
+  ok  customer B, same slot, is rejected -> 400
+  ok  lookup with code + phone -> 200
+  ok  cleanup: cancel booking A -> 200
+SMOKE-BOOKING OK: book -> conflict -> lookup -> cancel behaved as specified
+BACKUP OK: app/backups/20261225T173216Z
+booking: 16 tables, row counts equal (auth_group=0 auth_group_permissions=0 auth_permission=48 auth_user=0 auth_user_groups=0 auth_user_user_permissions=0 booking_block=0 booking_booking=1 booking_lookupguard=2 booking_occupancy=0 booking_schedule=0 booking_se
+identity: 10 tables, row counts equal (accounts_loginguard=0 accounts_ownertoken=0 auth_group=0 auth_group_permissions=0 auth_permission=24 auth_user=0 auth_user_groups=0 auth_user_user_permissions=0 django_content_type=6 django_migrations=15 )
+RESTORE DRILL OK: backups/20261225T173216Z/ restored in 1s
+project images to save (4 of 4 expected): ehgez-booking-api

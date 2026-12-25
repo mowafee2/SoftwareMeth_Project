@@ -38,9 +38,9 @@ Every test with its expected result, and what is not tested: `portfolio/test-cas
 |---|---|
 | 112 tests (69 booking on PostgreSQL 16, 12 identity, 31 web), mutation check | passed in a sandbox, 25 Dec 2026: `portfolio/evidence/` |
 | Compose, deployment, fallback, pause, fall-forward, restore, alerts | worked in a sandbox with **stand-in base images** |
-| The same with the real images | **not run yet** |
-| GitHub Actions workflow | passes `actionlint`; **not run on GitHub yet** |
-| Trivy scan | **not run yet** |
+| Tests, build with the real images, Trivy, smoke tests, restore drill on GitHub Actions | passed, 25 Dec 2026: `portfolio/evidence/github-first-green-run.txt` |
+| Release and deployment jobs on GitHub | **not run yet**: they start after the merge and an approval |
+| A run on our own computers | **not done yet** |
 
 ## Layout
 `app/` services + compose, `.github/workflows/ci.yml`, `openspec/` change spec, `portfolio/` checkpoints A-E and evidence,

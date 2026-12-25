@@ -18,8 +18,8 @@ docker compose exec identity-api python manage.py createsuperuser   # owner acco
 | A service is `unhealthy` | `docker compose logs <service>` |
 | Port 8000 is in use | stop the other program, or change the left number in `compose.yaml`, gateway, `ports` |
 
-**Status:** the compose files ran in a sandbox with stand-in base images (`evidence/compose-and-deploy-standin-2026-12-25.txt`).
-`TODO(you)`: run it from a clean clone with the real images and save the output as `evidence/compose-clean-run.txt`.
+**Status:** GitHub Actions built the real images, started the system and ran the smoke tests and the restore drill (`evidence/github-first-green-run.txt`).
+`TODO(you)`: run it once from a clean clone on your computer and save the output as `evidence/compose-clean-run.txt`.
 
 ## Artifact identity
 - Source: commit SHA. Python packages: exact versions in `requirements.lock`.
@@ -91,8 +91,8 @@ Rule for migrations: a release may add (with a default) but not rename or remove
 ## Completeness checklist (L20)
 | Question | Demonstrated | Missing | Remaining risk and owner |
 |---|---|---|---|
-| **Reproduce:** exact inputs and artifact? | locked packages, images by digest, start from a clean clone in a sandbox | run with the real base images | base images are moving tags. `TODO(you)` |
-| **Integrate:** did a check change a release action? | the mutation turns the test red; a broken release was refused by `deploy.sh` | red and green run on GitHub, approval setting | a workflow that never ran may need fixes |
+| **Reproduce:** exact inputs and artifact? | locked packages, images by digest, real images built and started on GitHub | run on our own computers | base images are moving tags. `TODO(you)` |
+| **Integrate:** did a check change a release action? | the mutation turns the test red; Trivy stopped a real build on GitHub; a broken release was refused by `deploy.sh` | approval setting, first real release | `release` and `deploy` have not run on GitHub yet |
 | **Release:** are exposure, signal and owner explicit? | strategy, SLI, alerts tested on the running system | real guests, agreed SLO, named owner | a sample of one journey does not represent every guest |
 | **Recover:** is the route verified? | fallback, pause, fall-forward, restore: six scenarios | practice by us; loss of the machine | backups are on the same machine |
 | **Bound:** what is not proven? | gaps in `test-cases.md` and `security.md` | load, real browsers, clock change | accepted by: `TODO(you)` |
@@ -100,6 +100,6 @@ Rule for migrations: a release may add (with a default) but not rename or remove
 Evidence: `evidence/release-and-recovery-standin-2026-12-25.txt`, `evidence/compose-and-deploy-standin-2026-12-25.txt`.
 
 ## Demonstrations to do on GitHub
-1. **Green:** push the branch, save the run link and the artifacts in `evidence/`.
+1. **Green:** done, `evidence/github-first-green-run.txt`. A real stop by a gate: `evidence/github-trivy-gate-stopped-build.txt`.
 2. **Red:** Actions > ci > Run workflow > tick `inject_mutation`. Expected: `test` fails, nothing is built or released. Save the link.
 3. **Recovery** on your machine: deploy a release, then one that you broke on purpose, and save the output.

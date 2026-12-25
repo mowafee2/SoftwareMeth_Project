@@ -9,7 +9,7 @@ The four judgment columns are **draft values**, not measurements. `TODO(you)`: c
 | 2 | Confirmed booking outside the opening hours / customer | low / medium | at the visit / needs a call | weekly lock, `ScheduleEditRaceTests`, boundary tests (low) | observed; it was a real bug | clock change not tested |
 | 3 | Lost bookings / customer, owner | low / high | at once, or late if nobody looks / impossible without a backup | **non-test control:** backup before every deployment, restore drill in CI (medium). `runbook.md` | observed with stand-in images | everything after the last backup; backup on the same machine |
 | 4 | Stranger acts as the owner / owner, customers | medium / high | maybe never / tokens can be ended at once | token check on every call, lockout, access matrix, security log (low). `security.md` | observed | stolen token, no TLS |
-| 5 | Vulnerable dependency or image / everyone | high / high | days to months / usually a version update | **non-test control:** `pip-audit` weekly, Trivy, exact versions (low) | `pip-audit` observed: found and fixed 7 in Django 5.2.19. Trivy **not run yet** | findings without a fix are listed, not blocked |
+| 5 | Vulnerable dependency or image / everyone | high / high | days to months / usually a version update | **non-test control:** `pip-audit` weekly, Trivy, exact versions (low) | `pip-audit` observed: found and fixed 7 in Django 5.2.19. Trivy observed: it stopped the first build on GitHub (`evidence/github-trivy-gate-stopped-build.txt`) | findings without a fix are listed, not blocked |
 | 6 | System looks healthy but nobody can book / customer, owner | low / high | days, if nobody counts outcomes / fallback | journey count with alerts, guest journey in every deployment (low) | observed: the old checks accepted such a release | guests who give up before submitting |
 | 7 | Calendar filled with fake bookings / owner | low / high | the same day / delete by hand | none | **not controlled** | accepted or not: `security.md`, R1 |
 
@@ -26,7 +26,8 @@ Complete list with expected results and declared gaps: `test-cases.md`. Who ran 
 | Six release and recovery scenarios with stand-in images: `evidence/release-and-recovery-standin-2026-12-25.txt` | as specified | sandbox |
 | Mutation check | detected through the double-booking assertion | sandbox |
 | Compose, deployment, automatic rollback, restore, alerts | worked with **stand-in** base images: `evidence/compose-and-deploy-standin-2026-12-25.txt` | sandbox |
-| The same on our computers and on GitHub | `TODO(you)` | |
+| Tests, build with the real images, Trivy, smoke tests, restore drill | pass: `evidence/github-first-green-run.txt` | GitHub Actions, 25 Dec 2026 |
+| The same on our computers | `TODO(you)` | |
 
 Where the expected results come from: the specs in `openspec/`, not the code under test.
 
