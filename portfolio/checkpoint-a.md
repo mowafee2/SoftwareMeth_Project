@@ -1,7 +1,7 @@
 # Checkpoint A - Context, claim, systems and stakeholders (L01-L04)
 
 ## Context and scope (L01)
-- **Problem (assumed, taken from our graduation project, no user was asked):** a single barbershop takes bookings by phone/WhatsApp; double bookings and manual scheduling.
+- **Problem (first assumed in our graduation project, now confirmed by one barber):** a single barbershop takes bookings by WhatsApp and writes them on paper; double bookings and manual scheduling. Source: `evidence/barber-interview.md`.
 - **Users:** customers (no account; booking code + phone) and the shop owner (login).
 - **Core behaviour in scope:** pick an available slot and confirm one booking with no overlap.
 - **Out of scope now:** online payment, multiple shops, public AWS deployment, notifications.
@@ -21,7 +21,7 @@
 ### Three claims, three kinds of evidence (L04)
 | Kind | Claim | Evidence so far | What could make it fail |
 |---|---|---|---|
-| Problem | Booking by phone causes double bookings and waiting in this shop | **none**: `TODO(you)`, one short talk with a barber would already help | the barber says it rarely happens |
+| Problem | Booking by WhatsApp and paper causes double bookings and waiting | one barber in Mestre: several times a month, and the second customer waits (`evidence/barber-interview.md`) | other shops say it rarely happens |
 | Behaviour | Overlapping bookings by different customers are never both accepted | tests above | two overlapping bookings in the database |
 | Outcome | The shop has fewer conflicts and less phone work after using it | **none**, and correct software does not prove it | owners keep booking by phone |
 

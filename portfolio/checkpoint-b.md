@@ -17,6 +17,7 @@ Columns: Backlog -> In Progress -> Review/Testing -> Done. Log real timestamps i
 4. The old checkpoint A named one race as unknown. Asking "can a test answer this?" showed a real bug (`close-schedule-edit-race`). Decision: treat every line marked *unknown* as a candidate for the next item.
 5. L23 asks for delivery into production and a complete test list. Decision: the pipeline no longer stops at a release candidate, and CI checks the list.
 6. L19 says a green process does not prove a successful journey. We tried it: `deploy.sh` accepted such a release. Decision: every deployment now follows one guest journey.
+7. We asked a barber (`evidence/barber-interview.md`). He confirmed the problem, but wants a warning where our website blocks him. Decision: the block stays in this version; the warning is the next candidate (`decisions.md`, D5).
 
 `TODO(you)`: add the retrospective in your own words (what you'd do differently).
 

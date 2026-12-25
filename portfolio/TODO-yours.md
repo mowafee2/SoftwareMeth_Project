@@ -17,7 +17,7 @@ An assistant cannot invent your runs, times, reviews or opinions. Find every ope
 | File | Question |
 |---|---|
 | `general-notes.md` | Student IDs, and what each of you did |
-| `checkpoint-a.md` | Does a real barber confirm the problem? Are influence and exposure right? |
+| `checkpoint-a.md` | Are influence and exposure right? |
 | `checkpoint-b.md`, `kanban-log.md` | Real times from `log-task.sh`; what would you do differently? |
 | `checkpoint-c.md` | Are the risk values yours? What did you accept, change, reject? The quality story |
 | `checkpoint-d.md`, `decisions.md` D2 | Three services or one? Why? |
