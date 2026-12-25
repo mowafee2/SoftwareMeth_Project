@@ -41,7 +41,14 @@ migrations() { # every migration applied to either database; empty if the databa
   done
 }
 journey() { # a green health check does not prove that a guest can book
-  RC=0; python3 ./scripts/smoke-booking.py "${BASE_URL:-http://127.0.0.1:8000}" || RC=$?
+  RC=0
+  if python3 -c '' 2>/dev/null; then
+    python3 ./scripts/smoke-booking.py "${BASE_URL:-http://127.0.0.1:8000}" || RC=$?
+  else # no Python on this computer (often on Windows): use the one in the web image, on the gateway's network
+    G="$(docker compose ps -q gateway)"
+    docker run --rm -i --network "container:$G" --entrypoint python "$(docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q web)")" \
+      - http://127.0.0.1:8000 < ./scripts/smoke-booking.py || RC=$?
+  fi
   if [ "$RC" -eq 3 ]; then say "WARNING: no free slot, so the guest journey was not checked. Try one booking by hand."; RC=0; fi
   return "$RC"
 }

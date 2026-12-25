@@ -84,6 +84,8 @@ To go back later from a release that seemed fine: `sh app/scripts/deploy.sh --ro
 5. **Learn:** write what happened, why it was possible, how it was noticed. Then add one test or one alert that would have caught it.
 
 ### Practice record
+Practise a failed release at any time: `sh app/scripts/fallback-exercise.sh`. It deploys a good release and then one in which nobody can book, and checks that the good one comes back. Your data stays.
+
 | Date | Exercise | Result |
 |---|---|---|
 | 2026-12-25 | broken release, automatic return to the previous one | worked in a sandbox with stand-in images: `evidence/compose-and-deploy-standin-2026-12-25.txt` |

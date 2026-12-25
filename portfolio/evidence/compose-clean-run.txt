@@ -22,3 +22,10 @@ BACKUP OK: app/backups/20261225T221437Z
 booking: 16 tables, row counts equal (auth_group=0 auth_group_permissions=0 auth_permission=48 auth_user=0 auth_user_groups=0 auth_user_user_permissions=0 booking_block=0 booking_booking=0 booking_lookupguard=2 booking_occupancy=0 booking_schedule=0 booking_service=3 booking_shop=1 booking_weeklyhours=7 django_content_type=12 django_migrations=16 )
 identity: 10 tables, row counts equal (accounts_loginguard=0 accounts_ownertoken=0 auth_group=0 auth_group_permissions=0 auth_permission=24 auth_user=1 auth_user_groups=0 auth_user_user_permissions=0 django_content_type=6 django_migrations=15 )
 RESTORE DRILL OK: backups/20261225T221437Z/ restored in 7s
+
+# Second backup and restore, after Mohamed booked one appointment of 30 minutes on the website:
+# one booking and 30 occupied minutes were restored.
+BACKUP OK: app/backups/20261225T221841Z
+booking: 16 tables, row counts equal (auth_group=0 auth_group_permissions=0 auth_permission=48 auth_user=0 auth_user_groups=0 auth_user_user_permissions=0 booking_block=0 booking_booking=1 booking_lookupguard=2 booking_occupancy=30 booking_schedule=0 booking_service=3 booking_shop=1 booking_weeklyhours=7 django_content_type=12 django_migrations=16 )
+identity: 10 tables, row counts equal (accounts_loginguard=0 accounts_ownertoken=0 auth_group=0 auth_group_permissions=0 auth_permission=24 auth_user=1 auth_user_groups=0 auth_user_user_permissions=0 django_content_type=6 django_migrations=15 )
+RESTORE DRILL OK: backups/20261225T221841Z/ restored in 6s
