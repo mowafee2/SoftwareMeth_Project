@@ -1,7 +1,7 @@
 # Checkpoint C - Quality, risk, review, AI use (L09-L12)
 
 ## Risk-control map (L09)
-The four judgment columns are **draft values**, not measurements. `TODO(you)`: change what you see differently, then delete this sentence.
+Likelihood, impact, cost and difficulty are judgments, not measurements. `TODO(Zyad)`: check them from the shop's point of view, change what you see differently, then delete this sentence.
 
 | # | Risk / who is hurt | Likelihood / impact | Noticed when / hard to repair? | Control (cost) and evidence | Status | Remaining risk |
 |---|---|---|---|---|---|---|
@@ -13,7 +13,7 @@ The four judgment columns are **draft values**, not measurements. `TODO(you)`: c
 | 6 | System looks healthy but nobody can book / customer, owner | low / high | days, if nobody counts outcomes / fallback | journey count with alerts, guest journey in every deployment (low) | observed: the old checks accepted such a release | guests who give up before submitting |
 | 7 | Calendar filled with fake bookings / owner | low / high | the same day / delete by hand | none | **not controlled** | accepted or not: `security.md`, R1 |
 
-**Most important:** risk 1, because it breaks the claim itself. `TODO(you)`: do you agree?
+**Most important:** risk 1, because it breaks the claim itself. A double booking is also what the barber complained about.
 
 ## Executable evidence (L10)
 Complete list with expected results and declared gaps: `test-cases.md`. Who ran the sandbox: `ai-usage-log.md`.
@@ -27,27 +27,31 @@ Complete list with expected results and declared gaps: `test-cases.md`. Who ran 
 | Mutation check | detected through the double-booking assertion | sandbox |
 | Compose, deployment, automatic rollback, restore, alerts | worked with **stand-in** base images: `evidence/compose-and-deploy-standin-2026-12-25.txt` | sandbox |
 | Tests, build with the real images, Trivy, smoke tests, restore drill | pass: `evidence/github-first-green-run.txt` | GitHub Actions, 25 Dec 2026 |
-| The same on our computers | `TODO(you)` | |
+| The same on our computers | `TODO(Mohamed)` | |
 
 Where the expected results come from: the specs in `openspec/`, not the code under test.
 
 ## Code review and AI use (L11)
-- Review via Pull Request using `.github/pull_request_template.md`; no independent reviewer exists, so use a **self-review** and say so.
-- AI usage is logged in `ai-usage-log.md`. `TODO(you)`: the "what I checked/changed" column must reflect what YOU actually did.
+- Review via Pull Request using `.github/pull_request_template.md`; Mohamed reviews Zyad's pull requests and Zyad reviews Mohamed's. Pull request 1 was merged by Mohamed alone.
+- AI usage is logged in `ai-usage-log.md`. It also says what was **not** checked.
 
 ### Review record
 | Pull request / change | Reviewed by | Accepted, changed or rejected, and why |
 |---|---|---|
 | `strengthen-double-booking-test` | Mohamed | Accepted. Two different customers is the right test. Open wish: race more than two at the same time (listed as a gap in `test-cases.md`) |
 | `reject-malformed-input` | Mohamed | Accepted. Refusing is right, but the message should say exactly what is wrong. Not changed now |
-| `close-schedule-edit-race` | Mohamed; Zyad: `TODO(you)` | Accepted as it is, with a different preference: allow the owner to change the hours after a warning, because he knows his shop and may have an emergency. Not changed now, see `decisions.md`, D5 |
-| `measure-booking-journeys` | Mohamed; Zyad: `TODO(you)` | Accepted. 99% is the right target: every failure is worth a look |
-| pipeline, monitoring, backup | `TODO(you)` | |
+| `close-schedule-edit-race` | Mohamed; Zyad: `TODO(Zyad)` | Accepted as it is, with a different preference: allow the owner to change the hours after a warning, because he knows his shop and may have an emergency. Not changed now, see `decisions.md`, D5 |
+| `measure-booking-journeys` | Mohamed; Zyad: `TODO(Zyad)` | Accepted. 99% is the right target: every failure is worth a look |
+| pipeline, monitoring, backup | Mohamed | Accepted: merged after green checks, and the first release was approved by hand. We have not tried the fallback on our own machine yet |
 
 Questions to start a review: Is the 400 for a phone in other digits right for our customers? Is waiting for the weekly lock acceptable? Would you approve a deployment that ends in an automatic rollback?
 
 ## Definition of Done (L12)
 A task is Done when: spec is clear; risk-related tests pass with no unjustified skip; review + decision recorded; README updated if behaviour/run steps changed; residual risk written down; every endpoint has a test for allowed and denied access; every new test is in `test-cases.md`.
 
-## Quality story - `TODO(you)` (3-5 sentences, your words)
-Suggested spine: weak test found -> mutation showed false confidence -> stronger test -> the line marked "unknown" turned out to be a real bug -> what still isn't covered.
+## Quality story
+Our main promise is that two customers never get the same time. The first test for it was green, but it proved little: it sent the same
+customer twice, so another rule refused the second booking. When the protection was removed on purpose, that test still passed. The new
+test uses two different customers and fails when the protection is missing. The same way of asking "would we notice?" then found a real bug
+that our notes had only called "unknown": a customer could book 20:00 while the owner closed the day at 18:00. Still not covered: more than
+two bookings at once, many visitors, and a check of the pages in a real browser by a machine.

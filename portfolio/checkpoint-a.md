@@ -1,7 +1,9 @@
 # Checkpoint A - Context, claim, systems and stakeholders (L01-L04)
 
+Individual checkpoint of Mohamed Trabeya. Zyad Nabil writes his own in `checkpoint-a-zyad.md`.
+
 ## Context and scope (L01)
-- **Problem (assumed, taken from our graduation project, no user was asked):** a single barbershop takes bookings by phone/WhatsApp; double bookings and manual scheduling.
+- **Problem (first assumed in our graduation project, now confirmed by one barber):** a single barbershop takes bookings by WhatsApp and writes them on paper; double bookings and manual scheduling. Source: `evidence/barber-interview.md`.
 - **Users:** customers (no account; booking code + phone) and the shop owner (login).
 - **Core behaviour in scope:** pick an available slot and confirm one booking with no overlap.
 - **Out of scope now:** online payment, multiple shops, public AWS deployment, notifications.
@@ -21,7 +23,7 @@
 ### Three claims, three kinds of evidence (L04)
 | Kind | Claim | Evidence so far | What could make it fail |
 |---|---|---|---|
-| Problem | Booking by phone causes double bookings and waiting in this shop | **none**: `TODO(you)`, one short talk with a barber would already help | the barber says it rarely happens |
+| Problem | Booking by WhatsApp and paper causes double bookings and waiting | one barber in Mestre: several times a month, and the second customer waits (`evidence/barber-interview.md`) | other shops say it rarely happens |
 | Behaviour | Overlapping bookings by different customers are never both accepted | tests above | two overlapping bookings in the database |
 | Outcome | The shop has fewer conflicts and less phone work after using it | **none**, and correct software does not prove it | owners keep booking by phone |
 
@@ -52,12 +54,12 @@ Customer change/cancel is allowed until 2 h before the appointment (`CUSTOMER_CU
 | Instructor | Evidence of method use | High (grading) | Acceptance of portfolio | - |
 | Other people in the shop's data (guests booked by someone else) | Privacy of name and phone | None | None: they cannot see or delete their data | Personal data exposed |
 
-`TODO(you)`: adjust influence/exposure to your real context; add anyone I missed.
+The barber has the highest influence in practice: if writing on paper stays easier for him, the system is not used. This is why his wish for a warning (`decisions.md`, D5) is the next candidate.
 
 ## Uncertainty
 | Item | Status |
 |---|---|
 | Overlap prevented in the tested race (2 threads, PostgreSQL 16) | observed |
 | Booking and schedule edit at the same time | observed: was broken, fixed |
-| Compose files, deployment and recovery scripts | start, tests and restore observed on GitHub Actions with the real images; deployment and fallback only in a sandbox |
+| Compose files, deployment and recovery scripts | start, tests and restore observed on GitHub Actions with the real images; deployment observed on GitHub as a rehearsal; fallback only in a sandbox |
 | Behaviour under real customer load | unknown |

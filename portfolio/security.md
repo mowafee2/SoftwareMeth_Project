@@ -75,10 +75,10 @@ Definition of Done, extra line: every endpoint has a test for allowed and for de
 ## Remaining risks
 | # | Risk | Why it stays | Accepted by |
 |---|---|---|---|
-| R1 | Fake bookings can fill the calendar: no phone verification and no limit per visitor | SMS costs money and is out of scope; a limit in nginx is the cheapest next step | `TODO(you)` |
-| R2 | Anyone can lock the owner out for 15 minutes with 10 wrong passwords | One lock for the single account is simple; the alternative (lock per address) is weaker against many addresses | `TODO(you)` |
-| R3 | HTTP without TLS | Runs on 127.0.0.1 only. Must be solved before any public use | `TODO(you)` |
-| R4 | An alert is visible only to someone who opens the Prometheus page | No mail or chat account is connected | `TODO(you)` |
-| R5 | The lookup limit uses a key sent by the caller, so a direct API client can avoid it | Guessing a 96-bit code is not realistic, so the limit is a second barrier only | `TODO(you)` |
-| R6 | Booking codes appear in access logs; backups hold names and phones unencrypted | A code alone opens nothing; backups are readable by the owner's account only | `TODO(you)` |
-| R7 | No dynamic scan of the running system | Declared in `test-cases.md` | `TODO(you)` |
+| R1 | Fake bookings can fill the calendar: no phone verification and no limit per visitor | SMS costs money and is out of scope; a limit in nginx is the cheapest next step | `TODO(Zyad)` |
+| R2 | Anyone can lock the owner out for 15 minutes with 10 wrong passwords | One lock for the single account is simple; the alternative (lock per address) is weaker against many addresses | `TODO(Zyad)` |
+| R3 | HTTP without TLS | Runs on 127.0.0.1 only. Must be solved before any public use | `TODO(Zyad)` |
+| R4 | An alert is visible only to someone who opens the Prometheus page | No mail or chat account is connected | `TODO(Zyad)` |
+| R5 | The lookup limit uses a key sent by the caller, so a direct API client can avoid it | Guessing a 96-bit code is not realistic, so the limit is a second barrier only | `TODO(Zyad)` |
+| R6 | Booking codes appear in access logs; backups hold names and phones unencrypted | A code alone opens nothing; backups are readable by the owner's account only | `TODO(Zyad)` |
+| R7 | No dynamic scan of the running system | Declared in `test-cases.md` | `TODO(Zyad)` |

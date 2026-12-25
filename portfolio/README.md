@@ -14,4 +14,4 @@
 **Status: draft.** `TODO-yours.md` lists what only we can supply.
 
 Words used in every file: **observed** (it ran, and the output is in `evidence/`), **proposed** (planned, not done), **unknown**.
-`TODO(you)` marks a place for our own judgment. No such mark may be left at submission.
+`TODO(name)` marks a place for our own judgment. No such mark may be left at submission.

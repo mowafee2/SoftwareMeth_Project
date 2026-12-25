@@ -1,29 +1,22 @@
-# What only you can do
+# What is still open
 
-An assistant cannot invent your runs, times, reviews or opinions. Find every open place with `grep -rn "TODO(you)" .`
+Find every place with `grep -rn "TODO(" portfolio`.
 
-## 1. Review
-- [ ] Read the pull request commit by commit: first the `specs/` file of a change, then its code
-- [ ] Write in `checkpoint-c.md`, review record, who reviewed what, and what you accepted, changed or rejected
-- [ ] Zyad: `git config user.name` and `user.email` with your own data, so that your commits carry your name
+## Mohamed
+- [ ] Docker from a clean clone: output to `evidence/compose-clean-run.txt`, versions to `checkpoint-e.md`
+- [ ] The fallback exercise of `runbook.md` on your machine, then its practice record
+- [ ] Protect `main` (pull request and the three checks required), screenshots of this and of the approval setting in `evidence/`
+- [ ] Read each `specs/` file and its code, then tick Review in the four `openspec/changes/*/tasks.md`; after that archive them
+- [ ] Review Zyad's pull requests with a comment
 
-## 2. Run it
-- [ ] Docker from a clean clone -> `evidence/compose-clean-run.txt` and your versions in `checkpoint-e.md`
-- [x] Green run on GitHub saved
-- [ ] Save the red demo run (`checkpoint-e.md`, last section)
-- [ ] GitHub settings: Zyad as collaborator, approval for `release`, required checks for `main`, access for the instructor
+## Zyad
+- [ ] Own Checkpoint A: `checkpoint-a-zyad.md`
+- [ ] Manual test in a browser: `evidence/manual-test.md`
+- [ ] Risk values in `checkpoint-c.md`; accept or reject R1 to R7 in `security.md`; open questions in `runbook.md`
+- [ ] His view on two changes in the review record of `checkpoint-c.md`
+- [ ] Red run: `evidence/github-red-run.md`
+- [ ] Retrospective in `checkpoint-b.md`, times in `kanban-log.md`, his row in `general-notes.md`
 
-## 3. Write it in your own words
-| File | Question |
-|---|---|
-| `general-notes.md` | Student IDs, and what each of you did |
-| `checkpoint-a.md` | Does a real barber confirm the problem? Are influence and exposure right? |
-| `checkpoint-b.md`, `kanban-log.md` | Real times from `log-task.sh`; what would you do differently? |
-| `checkpoint-c.md` | Are the risk values yours? What did you accept, change, reject? The quality story |
-| `checkpoint-d.md`, `decisions.md` D2 | Three services or one? Why? |
-| `security.md` | Who accepts R1 to R7? |
-| `checkpoint-e.md` | Who may pause a release? Is 99% the right target? Rehearsal or real machine? |
-| `runbook.md` | Who looks at the alerts? How many lost bookings are acceptable? |
-| `ai-usage-log.md` | What did you check, correct and learn? General sentences may cost points (L23) |
-
-Then tick Review and Archive in the four `openspec/changes/*/tasks.md`, after you did them.
+## Both
+- [ ] Student IDs and repository link to the instructor
+- [ ] Each one explains his half to the other without notes
