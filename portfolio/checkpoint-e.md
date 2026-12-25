@@ -1,7 +1,7 @@
 # Checkpoint E - Build, CI/CD, release, monitoring, recovery (L17-L20)
 
 ## Run contract (L17)
-**Needs:** Docker with Compose 2.24.4 or newer. Versions used: GitHub Actions ran Docker 28.0.4 and Compose 2.38.2. `TODO(Mohamed)`: output of `docker --version` and `docker compose version` on your machine.
+**Needs:** Docker with Compose 2.24.4 or newer. Versions used: GitHub Actions: Docker 28.0.4, Compose 2.38.2. Mohamed's computer: Docker 29.10.1, Compose 5.8.1.
 ```sh
 cd app
 cp .env.example .env            # PowerShell: Copy-Item .env.example .env   -> then replace every CHANGE_ME
@@ -19,7 +19,7 @@ docker compose exec identity-api python manage.py createsuperuser   # owner acco
 | Port 8000 is in use | stop the other program, or change the left number in `compose.yaml`, gateway, `ports` |
 
 **Status:** GitHub Actions built the real images, started the system and ran the smoke tests and the restore drill (`evidence/github-first-green-run.txt`).
-`TODO(Mohamed)`: run it once from a clean clone on your computer and save the output as `evidence/compose-clean-run.txt`.
+Mohamed started it from a fresh clone on Windows with the same result (`evidence/compose-clean-run.txt`).
 
 ## Artifact identity
 - Source: commit SHA. Python packages: exact versions in `requirements.lock`.
@@ -42,7 +42,7 @@ Full description with diagram, triggers and jobs: `ci-cd-workflow.md`.
 - **Trivy policy:** blocks HIGH and CRITICAL findings that have a fix. Findings without a fix, and `gosu` inside the PostgreSQL image, appear only in the report `trivy-report-all.log`. Exceptions go into `.trivyignore` with a reason and a review date.
 - **First real finding (pull request 1, 25 Dec 2026):** the gate stopped the build because of three HIGH findings in `busybox` of the nginx image. The gateway image now installs Alpine's updates. One of the three also exists in the official PostgreSQL image, which we do not build: exception with review date in `.trivyignore`. We accept it until the review date, because nothing in that container calls the affected program.
 - **Trivy version:** 0.69.3 on purpose. Versions 0.69.4 to 0.69.6 were malicious (advisory GHSA-69fq-xp46-6x23, March 2026).
-- **Not enforced by the file itself:** the approval (Settings > Environments > `release` > Required reviewers) and the rule that a red check blocks a merge (Settings > Branches). The approval is active: the first release waited until Mohamed approved it. `TODO(Mohamed)`: protect `main` and save screenshots of both settings in `evidence/`.
+- **Not enforced by the file itself:** the approval (Settings > Environments > `release` > Required reviewers) and the rule that a red check blocks a merge (Settings > Branches). The approval is active: the first release waited until Mohamed approved it. `main` is protected since the same day by a ruleset: changes only by pull request, `test`, `security` and `build-scan-smoke` must pass, no force push. A review by the other member is not required yet. `TODO(Mohamed)`: screenshot of the approval setting in `evidence/`.
 
 ## Release strategy (L19)
 **Chosen: replace everything at once, after approval, with a guest journey as the check.** Deployment and release are the same moment here.
@@ -91,10 +91,10 @@ Rule for migrations: a release may add (with a default) but not rename or remove
 ## Completeness checklist (L20)
 | Question | Demonstrated | Missing | Remaining risk and owner |
 |---|---|---|---|
-| **Reproduce:** exact inputs and artifact? | locked packages, images by digest, real images built and started on GitHub | run on our own computers | base images are moving tags, accepted. Mohamed |
-| **Integrate:** did a check change a release action? | the mutation turns the test red; Trivy stopped a real build on GitHub; a broken release was refused by `deploy.sh` | required checks for `main` | a fallback was seen only in a sandbox, not on GitHub |
+| **Reproduce:** exact inputs and artifact? | locked packages, images by digest, real images built and started on GitHub and on Mohamed's computer | a second computer | base images are moving tags, accepted. Mohamed |
+| **Integrate:** did a check change a release action? | the mutation turns the test red; Trivy stopped a real build on GitHub; a broken release was refused by `deploy.sh` | a refused merge was not demonstrated | a fallback was seen only in a sandbox, not on GitHub |
 | **Release:** are exposure, signal and owner explicit? | strategy, SLI, alerts tested on the running system | real guests; the SLO is not agreed with a shop owner | a sample of one journey does not represent every guest |
-| **Recover:** is the route verified? | fallback, pause, fall-forward, restore: six scenarios | practice by us; loss of the machine | backups are on the same machine |
+| **Recover:** is the route verified? | fallback, pause, fall-forward, restore: six scenarios | fallback practised by us (restore: done); loss of the machine | backups are on the same machine |
 | **Bound:** what is not proven? | gaps in `test-cases.md` and `security.md` | load, real browsers, clock change | test gaps: accepted by Mohamed for a course project, not for real use. Security risks: Zyad, `security.md` |
 
 Evidence: `evidence/release-and-recovery-standin-2026-12-25.txt`, `evidence/compose-and-deploy-standin-2026-12-25.txt`.

@@ -3,9 +3,10 @@
 Find every place with `grep -rn "TODO(" portfolio`.
 
 ## Mohamed
-- [ ] Docker from a clean clone: output to `evidence/compose-clean-run.txt`, versions to `checkpoint-e.md`
+- [x] Docker from a clean clone
 - [ ] The fallback exercise of `runbook.md` on your machine, then its practice record
-- [ ] Protect `main` (pull request and the three checks required), screenshots of this and of the approval setting in `evidence/`
+- [x] `main` is protected
+- [ ] Screenshot of the approval setting in `evidence/`
 - [ ] Read each `specs/` file and its code, then tick Review in the four `openspec/changes/*/tasks.md`; after that archive them
 - [ ] Review Zyad's pull requests with a comment
 

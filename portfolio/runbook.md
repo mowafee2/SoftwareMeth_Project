@@ -90,4 +90,5 @@ To go back later from a release that seemed fine: `sh app/scripts/deploy.sh --ro
 | 2026-12-25 | restore drill, and a real restore after deleting all bookings | worked, same file |
 | 2026-12-25 | release with green health in which nobody can book: automatic fallback | worked: `evidence/release-and-recovery-standin-2026-12-25.txt` |
 | 2026-12-25 | broken release that changed the database: pause, fall-forward, later fallback by hand | worked, same file |
-| `TODO(Mohamed)` | the same exercises on our machine | |
+| 2026-12-25 | backup and restore drill by Mohamed on his computer | worked, 7 seconds: `evidence/compose-clean-run.txt` |
+| `TODO(Mohamed)` | fallback on his computer | |

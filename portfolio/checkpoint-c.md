@@ -27,7 +27,7 @@ Complete list with expected results and declared gaps: `test-cases.md`. Who ran 
 | Mutation check | detected through the double-booking assertion | sandbox |
 | Compose, deployment, automatic rollback, restore, alerts | worked with **stand-in** base images: `evidence/compose-and-deploy-standin-2026-12-25.txt` | sandbox |
 | Tests, build with the real images, Trivy, smoke tests, restore drill | pass: `evidence/github-first-green-run.txt` | GitHub Actions, 25 Dec 2026 |
-| The same on our computers | `TODO(Mohamed)` | |
+| Start from a fresh clone, read-only smoke tests, backup and restore on Mohamed's computer | pass; the test suites and Trivy were not repeated there: `evidence/compose-clean-run.txt` | Windows, 25 Dec 2026 |
 
 Where the expected results come from: the specs in `openspec/`, not the code under test.
 
@@ -42,7 +42,7 @@ Where the expected results come from: the specs in `openspec/`, not the code und
 | `reject-malformed-input` | Mohamed | Accepted. Refusing is right, but the message should say exactly what is wrong. Not changed now |
 | `close-schedule-edit-race` | Mohamed; Zyad: `TODO(Zyad)` | Accepted as it is, with a different preference: allow the owner to change the hours after a warning, because he knows his shop and may have an emergency. Not changed now, see `decisions.md`, D5 |
 | `measure-booking-journeys` | Mohamed; Zyad: `TODO(Zyad)` | Accepted. 99% is the right target: every failure is worth a look |
-| pipeline, monitoring, backup | Mohamed | Accepted: merged after green checks, and the first release was approved by hand. We have not tried the fallback on our own machine yet |
+| pipeline, monitoring, backup | Mohamed | Accepted: merged after green checks, and the first release was approved by hand. Backup and restore also worked on his computer; the fallback was not tried there yet |
 
 Questions to start a review: Is the 400 for a phone in other digits right for our customers? Is waiting for the weekly lock acceptable? Would you approve a deployment that ends in an automatic rollback?
 

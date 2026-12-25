@@ -1,0 +1,24 @@
+# Run on Mohamed's computer (Windows, Git for Windows shell), from a fresh clone of main, with the real base images.
+# Commands: README.md, "Run it". Output as pasted by Mohamed, not edited.
+
+Fri Dec 25 23:14:35 WEST 2026
+88e965d3b2d8e22ce0fa593b1a01807b60db1418
+Docker version 29.10.1, build c48360f
+Docker Compose version v5.8.1
+NAME                   IMAGE                COMMAND                  SERVICE        CREATED         STATUS                   PORTS
+ehgez-booking-api-1    ehgez-booking-api    "/app/entrypoint.sh"     booking-api    4 minutes ago   Up 4 minutes (healthy)   8001/tcp
+ehgez-db-1             postgres:16-alpine   "docker-entrypoint.s…"   db             4 minutes ago   Up 4 minutes (healthy)   5432/tcp
+ehgez-gateway-1        ehgez-gateway        "/docker-entrypoint.…"   gateway        4 minutes ago   Up 4 minutes (healthy)   127.0.0.1:8000->8000/tcp
+ehgez-identity-api-1   ehgez-identity-api   "/app/entrypoint.sh"     identity-api   4 minutes ago   Up 4 minutes (healthy)   8002/tcp
+ehgez-web-1            ehgez-web            "/app/entrypoint.sh"     web            4 minutes ago   Up 4 minutes (healthy)   8000/tcp
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+  ok  home page -> 200
+  ok  services (booking database) -> 200
+  ok  unknown token refused (identity database) -> 401
+  ok  owner data without token refused -> 403
+  ok  owner data with a bad token refused -> 403
+SMOKE-READ OK
+BACKUP OK: app/backups/20261225T221437Z
+booking: 16 tables, row counts equal (auth_group=0 auth_group_permissions=0 auth_permission=48 auth_user=0 auth_user_groups=0 auth_user_user_permissions=0 booking_block=0 booking_booking=0 booking_lookupguard=2 booking_occupancy=0 booking_schedule=0 booking_service=3 booking_shop=1 booking_weeklyhours=7 django_content_type=12 django_migrations=16 )
+identity: 10 tables, row counts equal (accounts_loginguard=0 accounts_ownertoken=0 auth_group=0 auth_group_permissions=0 auth_permission=24 auth_user=1 auth_user_groups=0 auth_user_user_permissions=0 django_content_type=6 django_migrations=15 )
+RESTORE DRILL OK: backups/20261225T221437Z/ restored in 7s
