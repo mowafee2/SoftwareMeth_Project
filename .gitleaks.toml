@@ -1,0 +1,9 @@
+# Default rules, minus one known false alarm: image digests in the evidence files look like API keys
+# to the scanner ("booking-api sha256:..."). A digest identifies an image; it opens nothing.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "container image digests"
+regexTarget = "match"
+regexes = ['''sha256:[0-9a-f]{64}''']

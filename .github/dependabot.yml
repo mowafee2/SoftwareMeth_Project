@@ -1,0 +1,11 @@
+# Opens a pull request when an action or a base image has a newer version; CI then tests it.
+# Python packages are not covered (Dependabot does not read requirements.lock): the weekly pip-audit
+# run in ci.yml reports those, and the owner updates the lock by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+  - package-ecosystem: docker
+    directories: [/app/gateway, /app/web, /app/booking-api, /app/identity-api]
+    schedule: {interval: monthly}
