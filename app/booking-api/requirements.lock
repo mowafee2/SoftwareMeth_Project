@@ -1,9 +1,10 @@
 # Resolved 2026-11-28 on Python 3.12.3 from requirements.txt; tests passed on these versions.
+# 2026-12-25: Django 5.2.19 -> 5.2.20 (security release; pip-audit listed 7 CVEs in 5.2.19).
 # Regenerate: pip install -r requirements.txt && pip freeze > requirements.lock
 asgiref==3.13.0
 certifi==2026.11.20
 charset-normalizer==3.5.3
-Django==5.2.19
+Django==5.2.20
 django-prometheus==2.5.0
 djangorestframework==3.18.3
 gunicorn==23.0.0
