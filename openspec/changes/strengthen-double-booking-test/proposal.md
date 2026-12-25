@@ -10,7 +10,7 @@ can reject the second request on its own, so the test could pass without exercis
 This is weak EVIDENCE, not a proven bug: the code uses a transaction, a day-row lock and a unique
 `Occupancy.minute` constraint.
 
-## What changes
+## What Changes
 - The named test now races two DIFFERENT customers for the SAME slot, released together by a barrier.
 - It asserts the loser failed with the overlap/conflict message, not the same-person message.
 - Added: partial-overlap case, a control (different slots must both succeed), and the original
