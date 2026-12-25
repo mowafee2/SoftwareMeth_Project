@@ -36,7 +36,7 @@ Full description with diagram, triggers and jobs: `ci-cd-workflow.md`.
 | gitleaks | a password in the history | author; the password must also be changed |
 | bandit, pip-audit, Trivy | known weak code or packages | `TODO(you)`, within how many days? |
 | smoke, restore drill | the parts do not work together; a backup is useless | author |
-| approval | wrong moment, risky migration | `TODO(you)` |
+| approval | wrong moment, risky migration | Mohamed |
 | guest journey during the deployment | everything is "healthy" but nobody can book | `deploy.sh`, then the release owner |
 
 - **Trivy policy:** blocks HIGH and CRITICAL findings that have a fix. Findings without a fix, and `gosu` inside the PostgreSQL image, appear only in the report `trivy-report-all.log`. Exceptions go into `.trivyignore` with a reason and a review date.
@@ -92,7 +92,7 @@ Rule for migrations: a release may add (with a default) but not rename or remove
 | Question | Demonstrated | Missing | Remaining risk and owner |
 |---|---|---|---|
 | **Reproduce:** exact inputs and artifact? | locked packages, images by digest, real images built and started on GitHub | run on our own computers | base images are moving tags. `TODO(you)` |
-| **Integrate:** did a check change a release action? | the mutation turns the test red; Trivy stopped a real build on GitHub; a broken release was refused by `deploy.sh` | approval setting, first real release | `release` and `deploy` have not run on GitHub yet |
+| **Integrate:** did a check change a release action? | the mutation turns the test red; Trivy stopped a real build on GitHub; a broken release was refused by `deploy.sh` | required checks for `main` | a fallback was seen only in a sandbox, not on GitHub |
 | **Release:** are exposure, signal and owner explicit? | strategy, SLI, alerts tested on the running system | real guests, agreed SLO, named owner | a sample of one journey does not represent every guest |
 | **Recover:** is the route verified? | fallback, pause, fall-forward, restore: six scenarios | practice by us; loss of the machine | backups are on the same machine |
 | **Bound:** what is not proven? | gaps in `test-cases.md` and `security.md` | load, real browsers, clock change | accepted by: `TODO(you)` |

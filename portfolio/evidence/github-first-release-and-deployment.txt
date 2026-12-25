@@ -1,0 +1,35 @@
+# First release and deployment on GitHub Actions, commit 6ba77c3 on main, 25 Dec 2026, after approval of the environment "release".
+# https://github.com/mowafee2/SoftwareMeth_Project/actions/runs/51846894308
+# The deployment was a REHEARSAL on a temporary GitHub machine: nothing stayed online. Excerpt of the job logs.
+
+## release
+BOOKING_API_IMAGE=ghcr.io/mowafee2/softwaremeth_project/booking-api@sha256:a8a01eed5b12e4ceed634758c90555edba98afce02a50c6bebb7d90bfe3e07dd
+DB_IMAGE=postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+GATEWAY_IMAGE=ghcr.io/mowafee2/softwaremeth_project/gateway@sha256:153ca9b9405ef9c9603de4f5eda79e8285e9592842cdd3f879dcf6a1765c1d6c
+IDENTITY_API_IMAGE=ghcr.io/mowafee2/softwaremeth_project/identity-api@sha256:08f9758bc6dd535155a8bb1991bab6dd7f7859203b98af4bc7f9c5aa25655a12
+RELEASE_SHA=6ba77c32269f0d5e665a88049da31b995deda559
+WEB_IMAGE=ghcr.io/mowafee2/softwaremeth_project/web@sha256:101940d9bb31188c9c0654dbd4cf7ea309eb3c9d52dd51eb53a1fc21c8514cfd
+same image: ehgez-booking-api sha256:1b1fd19011d87bc15d4fa472b651181be11b3eac312e746a046a442f10320b28
+same image: ehgez-gateway sha256:6e12f596a5fc53f8a3b475c4b549edf5f5eae94562962676a1c3011cf55e0266
+same image: ehgez-identity-api sha256:b8f59dba73ed79ab7d762f1fff0d73f837dca59c760f54b058e056f888ba7540
+same image: ehgez-web sha256:72f246f952354e46415a08902950303e73258e2ea3228d66cd38254c92e3bbde
+
+## deploy
+##[notice]DEPLOY_RUNNER and DEPLOY_DIR are not set: this is a rehearsal, nothing stays online.
+deploy: candidate: RELEASE_SHA=6ba77c32269f0d5e665a88049da31b995deda559
+SMOKE OK: gateway forwards Host correctly (POST returned HTTP 200, CSRF passed)
+  ok  home page -> 200
+  ok  services (booking database) -> 200
+  ok  unknown token refused (identity database) -> 401
+  ok  owner data without token refused -> 403
+  ok  owner data with a bad token refused -> 403
+SMOKE-READ OK
+  ok  list services -> 200
+  ok  list schedules -> 200
+  ok  availability 2026-12-27 -> 200
+  ok  customer A books on the website and sees the code
+  ok  customer B, same slot, is rejected -> 400
+  ok  lookup with code + phone -> 200
+  ok  cleanup: cancel booking A -> 200
+SMOKE-BOOKING OK: book -> conflict -> lookup -> cancel behaved as specified
+deploy: OK: the release is live

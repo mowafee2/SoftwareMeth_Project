@@ -1,7 +1,7 @@
 # CI/CD workflow, step by step
 
 Explains [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), in the style of the course example `GITHUB_ACTIONS_WORKFLOW.md`.
-**Status:** `test`, `security` and `build-scan-smoke` ran on GitHub (`evidence/github-first-green-run.txt`). `release` and `deploy` ran only in a sandbox so far.
+**Status:** `test`, `security` and `build-scan-smoke` ran on GitHub (`evidence/github-first-green-run.txt`). `release` and `deploy` ran after the approval, as a rehearsal (`evidence/github-first-release-and-deployment.txt`).
 
 ```mermaid
 flowchart TD
