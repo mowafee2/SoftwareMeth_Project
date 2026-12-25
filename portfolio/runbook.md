@@ -84,10 +84,13 @@ To go back later from a release that seemed fine: `sh app/scripts/deploy.sh --ro
 5. **Learn:** write what happened, why it was possible, how it was noticed. Then add one test or one alert that would have caught it.
 
 ### Practice record
+Practise a failed release at any time: `sh app/scripts/fallback-exercise.sh`. It deploys a good release and then one in which nobody can book, and checks that the good one comes back. Your data stays.
+
 | Date | Exercise | Result |
 |---|---|---|
 | 2026-12-25 | broken release, automatic return to the previous one | worked in a sandbox with stand-in images: `evidence/compose-and-deploy-standin-2026-12-25.txt` |
 | 2026-12-25 | restore drill, and a real restore after deleting all bookings | worked, same file |
 | 2026-12-25 | release with green health in which nobody can book: automatic fallback | worked: `evidence/release-and-recovery-standin-2026-12-25.txt` |
 | 2026-12-25 | broken release that changed the database: pause, fall-forward, later fallback by hand | worked, same file |
-| `TODO(Mohamed)` | the same exercises on our machine | |
+| 2026-12-25 | backup and restore drill by Mohamed on his computer | worked, 7 seconds: `evidence/compose-clean-run.txt` |
+| `TODO(Mohamed)` | fallback on his computer | |
